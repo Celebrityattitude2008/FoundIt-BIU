@@ -9,6 +9,19 @@ import { User, Hash, Building2, DoorOpen, ArrowLeft, ArrowRight, CheckCircle } f
 
 interface Hostel { id: string; name: string; gender: string; }
 
+const BIU_HOSTELS: Hostel[] = [
+  { id: 'peace', name: 'Peace Hostel', gender: 'male' },
+  { id: 'champions', name: 'Champions Hostel', gender: 'male' },
+  { id: 'grace', name: 'Grace Hostel', gender: 'male' },
+  { id: 'love', name: 'Love Hostel', gender: 'male' },
+  { id: 'splendor', name: 'Splendor Hostel', gender: 'male' },
+  { id: 'above_only', name: 'Above Only Hostel', gender: 'male' },
+  { id: 'balm', name: 'Balm of Gilead', gender: 'male' },
+  { id: 'favour', name: 'Favour Hostel', gender: 'female' },
+  { id: 'purpose', name: 'Purpose Hostel', gender: 'female' },
+  { id: 'destiny', name: 'Destiny Hostel', gender: 'female' },
+];
+
 export default function OnboardingPage() {
   const { user, profile, refreshProfile } = useAuth();
   const { theme } = useTheme();
@@ -27,12 +40,7 @@ export default function OnboardingPage() {
   useEffect(() => {
     getDocs(collection(db, 'hostels')).then(snap => {
       const list = snap.docs.map(d => ({ id: d.id, ...d.data() } as Hostel));
-      setHostels(list.length ? list : [
-        { id: 'aurora', name: 'Aurora Hall', gender: 'female' },
-        { id: 'genesis', name: 'Genesis Hall', gender: 'male' },
-        { id: 'zion', name: 'Zion Hall', gender: 'male' },
-        { id: 'bethel', name: 'Bethel Hall', gender: 'female' },
-      ]);
+      setHostels(list.length ? list : BIU_HOSTELS);
     });
   }, []);
 

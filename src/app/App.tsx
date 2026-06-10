@@ -3,6 +3,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { FONT } from './components/shared';
 import { Search } from 'lucide-react';
+import LandingPage from './pages/LandingPage';
 import AuthPage from './pages/AuthPage';
 import OnboardingPage from './pages/OnboardingPage';
 import PlanSelectPage from './pages/PlanSelectPage';
@@ -14,6 +15,7 @@ import GroupChatPage from './pages/GroupChatPage';
 import ProfilePage from './pages/ProfilePage';
 import AdminPage from './pages/AdminPage';
 import NotificationsPage from './pages/NotificationsPage';
+import TermsPage from './pages/TermsPage';
 
 function PrivateRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -29,6 +31,15 @@ function OnboardingGuard({ children }: { children: React.ReactNode }) {
   if (!profile?.onboarded) return <Navigate to="/onboarding" replace />;
   if (!profile?.planSelected) return <Navigate to="/plan" replace />;
   return <>{children}</>;
+}
+
+function HomeRoute() {
+  const { user, profile, loading } = useAuth();
+  if (loading) return <LoadingScreen />;
+  if (!user) return <LandingPage />;
+  if (!profile?.onboarded) return <Navigate to="/onboarding" replace />;
+  if (!profile?.planSelected) return <Navigate to="/plan" replace />;
+  return <HomePage />;
 }
 
 export function LoadingScreen() {
@@ -55,10 +66,11 @@ export default function App() {
     <div style={{ minHeight: '100vh', background: theme.bg, fontFamily: FONT, transition: 'background 0.4s ease' }}>
       <BrowserRouter>
         <Routes>
+          <Route path="/" element={<HomeRoute />} />
           <Route path="/auth" element={<AuthPage />} />
+          <Route path="/terms" element={<TermsPage />} />
           <Route path="/onboarding" element={<PrivateRoute><OnboardingPage /></PrivateRoute>} />
           <Route path="/plan" element={<PrivateRoute><PlanSelectPage /></PrivateRoute>} />
-          <Route path="/" element={<OnboardingGuard><HomePage /></OnboardingGuard>} />
           <Route path="/feed" element={<OnboardingGuard><FeedPage /></OnboardingGuard>} />
           <Route path="/report" element={<OnboardingGuard><ReportPage /></OnboardingGuard>} />
           <Route path="/chat/:chatId" element={<OnboardingGuard><ChatPage /></OnboardingGuard>} />
