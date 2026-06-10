@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { FONT } from './components/shared';
+import { Search } from 'lucide-react';
 import AuthPage from './pages/AuthPage';
 import OnboardingPage from './pages/OnboardingPage';
 import PlanSelectPage from './pages/PlanSelectPage';
@@ -12,6 +13,7 @@ import ChatPage from './pages/ChatPage';
 import GroupChatPage from './pages/GroupChatPage';
 import ProfilePage from './pages/ProfilePage';
 import AdminPage from './pages/AdminPage';
+import NotificationsPage from './pages/NotificationsPage';
 
 function PrivateRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -37,7 +39,7 @@ export function LoadingScreen() {
       alignItems: 'center', justifyContent: 'center', fontFamily: FONT,
     }}>
       <div style={{ textAlign: 'center' }}>
-        <div style={{ fontSize: 52, marginBottom: 16 }}>🔍</div>
+        <Search size={48} color="#ff4d6d" style={{ margin: '0 auto 16px', filter: 'drop-shadow(0 0 12px rgba(255,77,109,0.5))' }} />
         <div style={{ color: theme.text, fontSize: 20, fontWeight: 800, letterSpacing: -0.5 }}>
           Found<span style={{ color: '#ff4d6d' }}>It</span> BIU
         </div>
@@ -63,6 +65,7 @@ export default function App() {
           <Route path="/group-chat/:type" element={<OnboardingGuard><GroupChatPage /></OnboardingGuard>} />
           <Route path="/profile" element={<OnboardingGuard><ProfilePage /></OnboardingGuard>} />
           <Route path="/admin" element={<OnboardingGuard><AdminPage /></OnboardingGuard>} />
+          <Route path="/notifications" element={<OnboardingGuard><NotificationsPage /></OnboardingGuard>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>

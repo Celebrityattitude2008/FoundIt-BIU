@@ -4,20 +4,21 @@ import { doc, updateDoc, collection, getDocs, serverTimestamp, setDoc } from 'fi
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
-import { PINK, CYAN, FONT, glassCard } from '../components/shared';
+import { PINK, FONT, glassCard } from '../components/shared';
+import { User, Hash, Building2, DoorOpen, ArrowLeft, ArrowRight, CheckCircle } from 'lucide-react';
 
 interface Hostel { id: string; name: string; gender: string; }
 
 export default function OnboardingPage() {
   const { user, profile, refreshProfile } = useAuth();
-  const { theme, isDark } = useTheme();
+  const { theme } = useTheme();
   const nav = useNavigate();
   const [step, setStep] = useState(1);
   const [hostels, setHostels] = useState<Hostel[]>([]);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
     name: profile?.name || user?.displayName || '',
-    matric: '',
+    matric: profile?.matric || '',
     gender: 'male' as 'male' | 'female',
     hostel: '',
     room: '',
@@ -42,40 +43,43 @@ export default function OnboardingPage() {
     setSaving(true);
     try {
       await updateDoc(doc(db, 'users', user.uid), {
-        name: form.name,
-        matric: form.matric,
-        gender: form.gender,
-        hostel: form.hostel,
-        room: form.room,
-        onboarded: true,
-        updatedAt: serverTimestamp(),
+        name: form.name.trim(), matric: form.matric.trim(),
+        gender: form.gender, hostel: form.hostel, room: form.room.trim(),
+        onboarded: true, updatedAt: serverTimestamp(),
       });
       const chatId = form.gender === 'male' ? 'boys_general' : 'girls_general';
       await setDoc(doc(db, 'groupChatMembers', chatId, 'members', user.uid), {
-        uid: user.uid, name: form.name, joinedAt: serverTimestamp(),
+        uid: user.uid, name: form.name.trim(), joinedAt: serverTimestamp(),
       });
       await refreshProfile();
       nav('/plan');
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setSaving(false);
-    }
+    } catch (e) { console.error(e); }
+    finally { setSaving(false); }
   };
 
   const inputStyle = {
-    width: '100%', padding: '14px 16px', borderRadius: 14,
+    width: '100%', padding: '13px 16px 13px 44px', borderRadius: 14,
     background: theme.inputBg, border: `1.5px solid ${theme.inputBorder}`,
-    color: theme.text, fontSize: 15, fontFamily: FONT,
+    color: theme.text, fontSize: 14, fontFamily: FONT,
     outline: 'none', boxSizing: 'border-box' as const,
-    transition: 'border-color 0.2s',
   };
 
   const labelStyle = {
-    display: 'block' as const, color: theme.subtext,
-    fontSize: 12, fontWeight: 700, marginBottom: 6,
-    letterSpacing: 0.5, textTransform: 'uppercase' as const,
+    display: 'block' as const, color: theme.subtext, fontSize: 11,
+    fontWeight: 700, marginBottom: 7, letterSpacing: 0.6, textTransform: 'uppercase' as const,
   };
+
+  const InputRow = ({ icon, label, children }: { icon: React.ReactNode; label: string; children: React.ReactNode }) => (
+    <div>
+      <label style={labelStyle}>{label}</label>
+      <div style={{ position: 'relative' }}>
+        <div style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: theme.dimtext, display: 'flex', pointerEvents: 'none' }}>
+          {icon}
+        </div>
+        {children}
+      </div>
+    </div>
+  );
 
   return (
     <div style={{
@@ -84,18 +88,25 @@ export default function OnboardingPage() {
       justifyContent: 'center', padding: '24px 20px',
     }}>
       <div style={{ maxWidth: 440, width: '100%' }}>
-        <div style={{ textAlign: 'center', marginBottom: 32 }}>
-          <span style={{ fontSize: 40 }}>👋</span>
-          <h2 style={{ color: theme.text, fontSize: 26, fontWeight: 900, margin: '12px 0 6px', letterSpacing: -0.5 }}>
+        <div style={{ textAlign: 'center', marginBottom: 28 }}>
+          <div style={{
+            width: 60, height: 60, borderRadius: 20, margin: '0 auto 14px',
+            background: `linear-gradient(135deg, ${PINK}, #c0392b)`,
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            boxShadow: `0 6px 24px rgba(255,77,109,0.35)`,
+          }}>
+            <User size={28} color="white" />
+          </div>
+          <h2 style={{ color: theme.text, fontSize: 24, fontWeight: 900, margin: '0 0 6px', letterSpacing: -0.5 }}>
             Set Up Your Profile
           </h2>
-          <p style={{ color: theme.subtext, fontSize: 14, margin: 0 }}>
+          <p style={{ color: theme.subtext, fontSize: 13, margin: 0 }}>
             Just a few details so classmates can trust you
           </p>
         </div>
 
-        <div style={{ display: 'flex', gap: 6, marginBottom: 24 }}>
-          {[1,2].map(s => (
+        <div style={{ display: 'flex', gap: 6, marginBottom: 22 }}>
+          {[1, 2].map(s => (
             <div key={s} style={{
               flex: 1, height: 4, borderRadius: 2,
               background: step >= s ? PINK : theme.card,
@@ -104,24 +115,20 @@ export default function OnboardingPage() {
           ))}
         </div>
 
-        <div style={{ ...glassCard(theme), padding: '28px 24px' }}>
+        <div style={{ ...glassCard(theme), padding: '26px 22px' }}>
           {step === 1 ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-              <h3 style={{ color: theme.text, margin: '0 0 4px', fontSize: 18, fontWeight: 800 }}>
-                Personal Info
-              </h3>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <h3 style={{ color: theme.text, margin: '0 0 2px', fontSize: 17, fontWeight: 800 }}>Personal Info</h3>
 
-              <div>
-                <label style={labelStyle}>Full Name</label>
+              <InputRow icon={<User size={16} />} label="Full Name">
                 <input style={inputStyle} placeholder="e.g. Chiamaka Obi"
                   value={form.name} onChange={e => setForm(f => ({...f, name: e.target.value}))} />
-              </div>
+              </InputRow>
 
-              <div>
-                <label style={labelStyle}>Matric Number</label>
+              <InputRow icon={<Hash size={16} />} label="Matric Number">
                 <input style={inputStyle} placeholder="e.g. BIU/2021/CS/001"
                   value={form.matric} onChange={e => setForm(f => ({...f, matric: e.target.value}))} />
-              </div>
+              </InputRow>
 
               <div>
                 <label style={labelStyle}>Gender</label>
@@ -130,12 +137,11 @@ export default function OnboardingPage() {
                     <button key={g} onClick={() => setForm(f => ({...f, gender: g, hostel: ''}))} style={{
                       flex: 1, padding: '12px 0', borderRadius: 14, cursor: 'pointer',
                       border: `2px solid ${form.gender === g ? PINK : theme.cardBorder}`,
-                      background: form.gender === g ? `rgba(255,77,109,0.12)` : theme.inputBg,
+                      background: form.gender === g ? `rgba(255,77,109,0.12)` : theme.card,
                       color: form.gender === g ? PINK : theme.subtext,
-                      fontWeight: 700, fontSize: 14, fontFamily: FONT,
-                      transition: 'all 0.2s',
+                      fontWeight: 700, fontSize: 14, fontFamily: FONT, transition: 'all 0.2s',
                     }}>
-                      {g === 'male' ? '👦 Male' : '👧 Female'}
+                      {g === 'male' ? '♂ Male' : '♀ Female'}
                     </button>
                   ))}
                 </div>
@@ -143,56 +149,59 @@ export default function OnboardingPage() {
 
               <button
                 onClick={() => setStep(2)}
-                disabled={!form.name || !form.matric}
+                disabled={!form.name.trim() || !form.matric.trim()}
                 style={{
-                  width: '100%', padding: '15px', borderRadius: 16, cursor: 'pointer',
-                  background: (!form.name || !form.matric) ? theme.card : `linear-gradient(135deg, ${PINK}, #e0304a)`,
+                  width: '100%', padding: '14px', borderRadius: 14, cursor: 'pointer',
+                  background: (!form.name.trim() || !form.matric.trim()) ? theme.card : `linear-gradient(135deg, ${PINK}, #e0304a)`,
                   border: 'none', color: 'white', fontWeight: 800, fontSize: 15, fontFamily: FONT,
-                  boxShadow: (!form.name || !form.matric) ? 'none' : '0 4px 20px rgba(255,77,109,0.35)',
-                  transition: 'all 0.2s', marginTop: 6,
+                  boxShadow: (!form.name.trim() || !form.matric.trim()) ? 'none' : '0 4px 20px rgba(255,77,109,0.35)',
+                  transition: 'all 0.2s', marginTop: 4,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
                 }}>
-                Next →
+                Next <ArrowRight size={17} />
               </button>
             </div>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-              <h3 style={{ color: theme.text, margin: '0 0 4px', fontSize: 18, fontWeight: 800 }}>
-                Hostel Info
-              </h3>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <h3 style={{ color: theme.text, margin: '0 0 2px', fontSize: 17, fontWeight: 800 }}>Hostel Info</h3>
 
               <div>
                 <label style={labelStyle}>Your Hostel</label>
-                <select style={{ ...inputStyle, appearance: 'none' }}
-                  value={form.hostel} onChange={e => setForm(f => ({...f, hostel: e.target.value}))}>
-                  <option value="">Select hostel...</option>
-                  {filteredHostels.map(h => (
-                    <option key={h.id} value={h.name}>{h.name}</option>
-                  ))}
-                </select>
+                <div style={{ position: 'relative' }}>
+                  <Building2 size={16} color={theme.dimtext} style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
+                  <select style={{ ...inputStyle, appearance: 'none' } as any}
+                    value={form.hostel} onChange={e => setForm(f => ({...f, hostel: e.target.value}))}>
+                    <option value="">Select your hostel...</option>
+                    {filteredHostels.map(h => (
+                      <option key={h.id} value={h.name}>{h.name}</option>
+                    ))}
+                  </select>
+                </div>
               </div>
 
-              <div>
-                <label style={labelStyle}>Room Number</label>
+              <InputRow icon={<DoorOpen size={16} />} label="Room Number">
                 <input style={inputStyle} placeholder="e.g. A-204"
                   value={form.room} onChange={e => setForm(f => ({...f, room: e.target.value}))} />
-              </div>
+              </InputRow>
 
-              <div style={{ display: 'flex', gap: 10, marginTop: 6 }}>
+              <div style={{ display: 'flex', gap: 10, marginTop: 4 }}>
                 <button onClick={() => setStep(1)} style={{
-                  padding: '14px 20px', borderRadius: 14, cursor: 'pointer',
+                  padding: '13px 18px', borderRadius: 14, cursor: 'pointer',
                   background: theme.card, border: `1px solid ${theme.cardBorder}`,
-                  color: theme.subtext, fontWeight: 700, fontSize: 14, fontFamily: FONT,
+                  color: theme.subtext, fontFamily: FONT,
+                  display: 'flex', alignItems: 'center', gap: 6,
                 }}>
-                  ← Back
+                  <ArrowLeft size={16} />
                 </button>
-                <button onClick={handleSave} disabled={!form.hostel || !form.room || saving} style={{
-                  flex: 1, padding: '14px', borderRadius: 14, cursor: 'pointer',
-                  background: (!form.hostel || !form.room || saving) ? theme.card : `linear-gradient(135deg, ${PINK}, #e0304a)`,
+                <button onClick={handleSave} disabled={!form.hostel || !form.room.trim() || saving} style={{
+                  flex: 1, padding: '13px', borderRadius: 14, cursor: 'pointer',
+                  background: (!form.hostel || !form.room.trim() || saving) ? theme.card : `linear-gradient(135deg, ${PINK}, #e0304a)`,
                   border: 'none', color: 'white', fontWeight: 800, fontSize: 15, fontFamily: FONT,
-                  boxShadow: (!form.hostel || !form.room) ? 'none' : '0 4px 20px rgba(255,77,109,0.35)',
+                  boxShadow: (!form.hostel || !form.room.trim()) ? 'none' : '0 4px 20px rgba(255,77,109,0.35)',
                   transition: 'all 0.2s',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
                 }}>
-                  {saving ? 'Saving...' : 'Finish Setup 🎉'}
+                  <CheckCircle size={17} /> {saving ? 'Saving...' : 'Finish Setup'}
                 </button>
               </div>
             </div>

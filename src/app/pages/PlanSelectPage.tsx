@@ -4,21 +4,39 @@ import { db } from '@/lib/firebase';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { PINK, CYAN, YELLOW, FONT, glassCard } from '../components/shared';
+import {
+  Zap, Image, CircleDollarSign, SlidersHorizontal, Clock,
+  Eye, Bell, Trophy, BarChart2, CheckSquare, Brain,
+  Megaphone, ShieldBan, FileDown, Building2, CheckCircle, Lock
+} from 'lucide-react';
 
 const PRO_FEATURES = [
-  { icon: '⚡', title: 'Priority Posting', desc: 'Your posts appear at the top of feed instantly' },
-  { icon: '📸', title: 'Unlimited Photos', desc: 'Up to 5 photos + video evidence per post' },
-  { icon: '💰', title: 'Bounty System', desc: 'Add ₦ reward badge to attract finders faster' },
-  { icon: '🔍', title: 'Advanced Filters', desc: 'Filter by date, block, "lost today only"' },
-  { icon: '⏱️', title: 'Extended Expiry', desc: 'Posts stay live 60 days instead of 30' },
-  { icon: '✅', title: 'Read Receipts', desc: 'See when finder has read your message' },
-  { icon: '🔔', title: 'Custom Alerts', desc: 'Notify me if "Oraimo charger" posted anywhere' },
-  { icon: '🏆', title: 'Pro Guardian Badge', desc: 'Premium badge on profile + leaderboard access' },
+  { icon: <Zap size={18} />, title: 'Priority Posting', desc: 'Posts appear at top of feed instantly' },
+  { icon: <Image size={18} />, title: 'Unlimited Photos', desc: 'Up to 5 photos + video per post' },
+  { icon: <CircleDollarSign size={18} />, title: 'Bounty System', desc: 'Add ₦ reward badge to attract finders' },
+  { icon: <SlidersHorizontal size={18} />, title: 'Advanced Filters', desc: 'Filter by date, block, "today only"' },
+  { icon: <Clock size={18} />, title: 'Extended Expiry', desc: 'Posts live 60 days vs 30 days' },
+  { icon: <Eye size={18} />, title: 'Read Receipts', desc: 'See when finder read your message' },
+  { icon: <Bell size={18} />, title: 'Custom Alerts', desc: 'Notify me if "Oraimo charger" posted' },
+  { icon: <Trophy size={18} />, title: 'Pro Guardian Badge', desc: 'Premium badge + leaderboard access' },
+];
+
+const FREE_FEATURES = [
+  'Report Lost/Found with 1 photo',
+  'Live feed for your hostel',
+  'Smart category search & filters',
+  'Anonymous in-app chat per item',
+  'Push notifications for matches',
+  'Auto 30-day expiry + archive',
+  'Admin verification before post goes live',
+  'Boys & Girls hostel group chat',
+  'Auto day/night glassmorphism theme',
+  'Reputation badge system',
 ];
 
 export default function PlanSelectPage() {
   const { user, refreshProfile } = useAuth();
-  const { theme, isDark } = useTheme();
+  const { theme } = useTheme();
   const nav = useNavigate();
 
   const chooseFree = async () => {
@@ -31,13 +49,20 @@ export default function PlanSelectPage() {
   return (
     <div style={{
       minHeight: '100vh', background: theme.bg, fontFamily: FONT,
-      padding: '32px 20px 40px', display: 'flex',
+      padding: '28px 20px 44px', display: 'flex',
       flexDirection: 'column', alignItems: 'center',
     }}>
       <div style={{ maxWidth: 480, width: '100%' }}>
-        <div style={{ textAlign: 'center', marginBottom: 32 }}>
-          <span style={{ fontSize: 44 }}>🎉</span>
-          <h2 style={{ color: theme.text, fontSize: 26, fontWeight: 900, margin: '12px 0 6px', letterSpacing: -0.5 }}>
+        <div style={{ textAlign: 'center', marginBottom: 28 }}>
+          <div style={{
+            width: 60, height: 60, borderRadius: 20, margin: '0 auto 14px',
+            background: `linear-gradient(135deg, ${PINK}, #c0392b)`,
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            boxShadow: `0 6px 24px rgba(255,77,109,0.35)`,
+          }}>
+            <CheckCircle size={28} color="white" />
+          </div>
+          <h2 style={{ color: theme.text, fontSize: 24, fontWeight: 900, margin: '0 0 6px', letterSpacing: -0.5 }}>
             You're almost in!
           </h2>
           <p style={{ color: theme.subtext, fontSize: 14, margin: 0 }}>
@@ -45,62 +70,55 @@ export default function PlanSelectPage() {
           </p>
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          {/* FREE CARD */}
           <div style={{
-            ...glassCard(theme),
-            padding: '24px',
+            ...glassCard(theme), padding: '22px',
             border: `2px solid ${CYAN}`,
-            boxShadow: `0 0 24px rgba(0,245,255,0.12)`,
+            boxShadow: `0 0 24px rgba(0,245,255,0.1)`,
           }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
               <div>
-                <div style={{ color: CYAN, fontWeight: 900, fontSize: 20 }}>🟢 Free</div>
-                <div style={{ color: theme.text, fontSize: 13, marginTop: 2 }}>Forever free for all BIU students</div>
+                <div style={{ color: CYAN, fontWeight: 900, fontSize: 18, display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <CheckCircle size={18} color={CYAN} /> Free
+                </div>
+                <div style={{ color: theme.subtext, fontSize: 12, marginTop: 2 }}>Forever free for all BIU students</div>
               </div>
               <div style={{ color: CYAN, fontSize: 22, fontWeight: 900 }}>₦0</div>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 20 }}>
-              {[
-                'Report Lost/Found with 1 photo',
-                'Live feed for your hostel',
-                'Smart category search',
-                'Anonymous in-app chat',
-                'Push notifications for matches',
-                'Auto 30-day expiry + archive',
-                'Admin verification',
-                'Day/night theme toggle',
-              ].map(f => (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 7, marginBottom: 18 }}>
+              {FREE_FEATURES.map(f => (
                 <div key={f} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span style={{ color: CYAN, fontSize: 14 }}>✓</span>
-                  <span style={{ color: theme.subtext, fontSize: 13 }}>{f}</span>
+                  <CheckCircle size={13} color={CYAN} style={{ flexShrink: 0 }} />
+                  <span style={{ color: theme.subtext, fontSize: 12 }}>{f}</span>
                 </div>
               ))}
             </div>
 
             <button onClick={chooseFree} style={{
-              width: '100%', padding: '14px', borderRadius: 14,
-              background: `linear-gradient(135deg, ${CYAN}22, ${CYAN}11)`,
+              width: '100%', padding: '13px', borderRadius: 14,
+              background: `rgba(0,245,255,0.08)`,
               border: `1.5px solid ${CYAN}`,
-              color: CYAN, fontWeight: 800, fontSize: 15,
+              color: CYAN, fontWeight: 800, fontSize: 14,
               cursor: 'pointer', fontFamily: FONT,
-              transition: 'all 0.2s',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
             }}>
               Continue Free →
             </button>
           </div>
 
+          {/* PRO CARD */}
           <div style={{
-            ...glassCard(theme),
-            padding: '24px',
+            ...glassCard(theme), padding: '22px',
             border: `2px solid ${PINK}`,
-            boxShadow: `0 0 24px rgba(255,77,109,0.15)`,
+            boxShadow: `0 0 24px rgba(255,77,109,0.12)`,
             position: 'relative', overflow: 'hidden',
           }}>
             <div style={{
               position: 'absolute', top: 14, right: 14,
-              background: `linear-gradient(135deg, ${YELLOW}, #e6a800)`,
-              color: '#000', fontSize: 10, fontWeight: 900,
+              background: `linear-gradient(135deg, ${YELLOW}, #d4a000)`,
+              color: '#000', fontSize: 9, fontWeight: 900,
               padding: '4px 10px', borderRadius: 20, letterSpacing: 1,
             }}>
               COMING SOON
@@ -108,37 +126,38 @@ export default function PlanSelectPage() {
 
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
               <div>
-                <div style={{ color: PINK, fontWeight: 900, fontSize: 20 }}>💎 Pro Student</div>
-                <div style={{ color: theme.subtext, fontSize: 13, marginTop: 2 }}>For power users who lose things often</div>
+                <div style={{ color: PINK, fontWeight: 900, fontSize: 18, display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <Trophy size={18} color={PINK} /> Pro Student
+                </div>
+                <div style={{ color: theme.subtext, fontSize: 12, marginTop: 2 }}>For power users & frequent losers</div>
               </div>
               <div style={{ textAlign: 'right' }}>
                 <div style={{ color: PINK, fontSize: 20, fontWeight: 900 }}>₦3,000</div>
-                <div style={{ color: theme.dimtext, fontSize: 11 }}>/month</div>
+                <div style={{ color: theme.dimtext, fontSize: 10 }}>/month</div>
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 20 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 18 }}>
               {PRO_FEATURES.map(f => (
                 <div key={f.title} style={{
-                  ...glassCard(theme),
-                  padding: '12px', borderRadius: 14,
-                  opacity: 0.75,
+                  ...glassCard(theme), padding: '11px 10px', borderRadius: 12, opacity: 0.72,
                 }}>
-                  <div style={{ fontSize: 20, marginBottom: 4 }}>{f.icon}</div>
-                  <div style={{ color: theme.text, fontSize: 12, fontWeight: 700, marginBottom: 2 }}>{f.title}</div>
+                  <div style={{ color: PINK, marginBottom: 5 }}>{f.icon}</div>
+                  <div style={{ color: theme.text, fontSize: 11, fontWeight: 700, marginBottom: 2 }}>{f.title}</div>
                   <div style={{ color: theme.dimtext, fontSize: 10, lineHeight: 1.4 }}>{f.desc}</div>
                 </div>
               ))}
             </div>
 
             <button disabled style={{
-              width: '100%', padding: '14px', borderRadius: 14,
-              background: `rgba(255,77,109,0.08)`,
+              width: '100%', padding: '13px', borderRadius: 14,
+              background: `rgba(255,77,109,0.06)`,
               border: `1.5px solid ${PINK}44`,
-              color: `${PINK}88`, fontWeight: 800, fontSize: 15,
+              color: `${PINK}77`, fontWeight: 800, fontSize: 14,
               cursor: 'not-allowed', fontFamily: FONT,
+              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7,
             }}>
-              🔒 Coming Soon
+              <Lock size={15} /> Coming Soon
             </button>
           </div>
         </div>
