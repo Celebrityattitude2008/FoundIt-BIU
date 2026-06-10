@@ -1,0 +1,1 @@
+- [FoundIt BIU Architecture](foundit-biu.md) — Firebase React app for BIU lost & found; admin=pauladamu@gmail.com; pro features are coming-soon cards only
