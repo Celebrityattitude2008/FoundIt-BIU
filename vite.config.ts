@@ -31,12 +31,51 @@ export default defineConfig({
     },
   },
 
-  // File types to support raw imports. Never add .css, .tsx, or .ts files to this.
   assetsInclude: ['**/*.svg', '**/*.csv'],
 
   server: {
     host: '0.0.0.0',
     port: 5000,
     allowedHosts: true,
+  },
+
+  build: {
+    chunkSizeWarningLimit: 600,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          // React core
+          'vendor-react': ['react', 'react-dom', 'react-router'],
+
+          // Firebase split by service
+          'vendor-firebase-app': ['firebase/app', 'firebase/auth'],
+          'vendor-firebase-db': ['firebase/firestore', 'firebase/storage'],
+
+          // Icons
+          'vendor-icons': ['lucide-react'],
+
+          // Heavy MUI (only used in a few places)
+          'vendor-ui': [
+            '@mui/material',
+            '@mui/icons-material',
+            '@emotion/react',
+            '@emotion/styled',
+          ],
+
+          // Charts (admin page only)
+          'vendor-charts': ['recharts'],
+
+          // Misc utilities
+          'vendor-misc': [
+            'clsx',
+            'tailwind-merge',
+            'class-variance-authority',
+            'date-fns',
+            'motion',
+            'sonner',
+          ],
+        },
+      },
+    },
   },
 })
