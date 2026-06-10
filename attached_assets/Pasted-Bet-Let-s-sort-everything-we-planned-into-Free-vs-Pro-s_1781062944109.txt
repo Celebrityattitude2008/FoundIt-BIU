@@ -1,0 +1,74 @@
+Bet. Let’s sort everything we planned into *Free vs Pro* so FoundIt BIU can launch fast + monetize later 💰
+
+I’m grouping by value, not just “lock features for money”. Free = core trust. Pro = power users + admin tools.
+
+*FOUNDIT BIU - FREE vs PRO FEATURES*
+
+*🟢 FREE TIER - For every BIU student*
+Core loop. No friction. Gets people hooked.
+
+*Core posting & matching:*
+1. Report Lost/Found with 1 photo + description
+2. Campus → Gender → Hostel filtering 
+3. Smart categories dropdown: Charger, ID Card, Keys, Clothes, etc
+4. Live feed of items in your hostel only
+5. Basic search by category + keywords
+6. Expiry timer 30 days + auto-archive
+7. Push notifications for matches
+8. Anonymous in-app chat after match
+9. “Mark as Returned” flow
+10. Profile: name, matric, room, reputation badge
+11. Auto day/night glassmorphism theme + manual toggle
+12. “Found in wrong hostel” handoff to other campus
+
+*Trust features:*
+13. Admin verification before post goes live 
+14. Sensitive photo auto-blur for clothes/underwear
+15. Proof photo upload when item returned
+
+Why free: If you gate posting, students won’t use it. Volume = matches = app works.
+
+*💎 PRO TIER - For power users, SUG, Admins*
+For students who lose stuff every week + hostel leaders. ₦500/semester or ₦100/month.
+
+*For regular students - “Pro Student” ₦100/month:*
+1. *Priority posting*: Your posts show at top of feed + push notification to everyone instantly. Free posts wait 10min.
+2. *Unlimited photos*: Free = 1 photo. Pro = 5 photos + video. Better proof.
+3. *Bounty system*: Add ₦ reward badge to your post. Free can see, only Pro can post bounty.
+4. *Advanced filters*: Filter by date, location keywords, “lost today only”, exact hostel block
+5. *Extended expiry*: Posts stay live 60 days vs 30 days free
+6. *Read receipts in chat*: See if finder has read your message
+7. *Custom alerts*: “Notify me instantly if ‘Oraimo charger’ posted anywhere in BIU”
+8. *Lost streak + premium badge*: “Pro Guardian” badge on profile + leaderboard
+
+For Admins
+9. *Admin dashboard*: 4 glass stat cards + analytics. See which hostel loses most items
+10. *Bulk actions*: Select 20 posts → approve/reject/archive in 1 tap
+11. *Smart matching score*: AI shows “95% match with 3 posts”. Free admin searches manually.
+12. *SUG broadcast*: Send campus-wide glass notification: “Cleaning Friday, check Found section”
+13. *User moderation tools*: Warn, ban, delete fake posts, view user history
+14. *Export reports*: CSV of all resolved items for SUG/Security
+15. *Multi-hostel admin*: Manage 2+ hostels if you’re campus SUG
+
+*For Hostels/Campus - “Pro Hostel” ₦2000/semester per hostel:*
+16. *Custom branding*: Hostel name + colors on app header instead of generic “Aurora”
+17. *Hostel leaderboard*: “Aurora returned 47 items this semester” public page
+18. *Semester reset automation*: Auto-archive old semester data
+19. *Priority admin support*: WhatsApp group with you for urgent issues
+
+*Monetization Logic:*
+
+*Free = 95% of users*: Students who lose 1-2 items/semester. They post, get matches, tell friends. That’s your growth.
+
+*Pro Student = 5% of users*: “I lose my charger monthly” students. They’ll pay ₦2000 to get it back faster. Also looks cool with badge.
+
+*Pro Admin = SUG/Porters*: They NEED bulk tools. School can sponsor this or admin pays from SUG budget.
+
+*Pro Hostel = Test later*: Once 3 hostels are active, pitch hostel management: “Pay ₦2k, we brand your hostel + give you stats”
+
+*Launch Strategy for BIU:*
+*v1.0*: Ship everything Free. Get 500+ users in Legacy Boys 1 first. 
+*v1.1*: Add Pro Student features. No paywall yet, just show “Pro badge coming soon” to test demand.
+*v1.2*: Turn on payments + Pro Admin for SUG. Use first revenue to add server costs.
+
+*Rule*: Never gate “post item” or “see matches”. That kills the app. Only gate speed, analytics, and admin power.
