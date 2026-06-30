@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router';
 import { useState, useEffect } from 'react';
-import { collection, query, where, getDocs } from 'firebase/firestore';
+import { collection, query, where, getDocs, doc, updateDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -10,14 +10,19 @@ import BottomNav from '../components/BottomNav';
 import {
   Trophy, Star, BadgeCheck, Sprout, LogOut, ChevronRight,
   Moon, Sun, MessageCircle, ShieldCheck, ClipboardList, CheckCircle,
-  Home, Building2
+  Home, Building2, GraduationCap, X, Save,
 } from 'lucide-react';
 
+const LEVELS = ['100 Level', '200 Level', '300 Level', '400 Level'];
+
 export default function ProfilePage() {
-  const { user, profile, logout, isAdmin } = useAuth();
+  const { user, profile, logout, isAdmin, refreshProfile } = useAuth();
   const { theme, isDark, toggleTheme } = useTheme();
   const nav = useNavigate();
   const [stats, setStats] = useState({ posted: 0, resolved: 0 });
+  const [editingLevel, setEditingLevel] = useState(false);
+  const [selectedLevel, setSelectedLevel] = useState((profile as any)?.level || '');
+  const [savingLevel, setSavingLevel] = useState(false);
 
   useEffect(() => {
     if (!user) return;
@@ -29,9 +34,24 @@ export default function ProfilePage() {
     });
   }, [user]);
 
+  useEffect(() => {
+    setSelectedLevel((profile as any)?.level || '');
+  }, [profile]);
+
   const handleLogout = async () => {
     await logout();
     nav('/auth');
+  };
+
+  const handleSaveLevel = async () => {
+    if (!user || !selectedLevel) return;
+    setSavingLevel(true);
+    try {
+      await updateDoc(doc(db, 'users', user.uid), { level: selectedLevel });
+      await refreshProfile();
+      setEditingLevel(false);
+    } catch (e) { console.error(e); }
+    finally { setSavingLevel(false); }
   };
 
   const reputationBadge = () => {
@@ -44,6 +64,7 @@ export default function ProfilePage() {
 
   const badge = reputationBadge();
   const chatPath = `/group-chat/${profile?.gender === 'male' ? 'boys' : 'girls'}`;
+  const currentLevel = (profile as any)?.level || '';
 
   const menuItems = [
     { icon: <ClipboardList size={18} />, label: 'My Reports', desc: `${stats.posted} total posts`, action: () => nav('/feed') },
@@ -101,6 +122,74 @@ export default function ProfilePage() {
               <div style={{ color: theme.dimtext, fontSize: 10, fontWeight: 600 }}>{s.label}</div>
             </div>
           ))}
+        </div>
+
+        {/* Level Card */}
+        <div style={{ ...glassCard(theme), padding: '16px 18px', marginBottom: 14 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <div style={{
+                width: 36, height: 36, borderRadius: 10,
+                background: `${YELLOW}18`, border: `1px solid ${YELLOW}33`,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+              }}>
+                <GraduationCap size={18} color={YELLOW} />
+              </div>
+              <div>
+                <div style={{ color: theme.dimtext, fontSize: 10, fontWeight: 700, letterSpacing: 0.5, textTransform: 'uppercase' }}>Academic Level</div>
+                <div style={{ color: theme.text, fontSize: 14, fontWeight: 800 }}>
+                  {currentLevel || 'Not set'}
+                </div>
+              </div>
+            </div>
+            {!editingLevel ? (
+              <button onClick={() => setEditingLevel(true)} style={{
+                padding: '6px 14px', borderRadius: 10, cursor: 'pointer',
+                background: `${YELLOW}15`, border: `1px solid ${YELLOW}33`,
+                color: YELLOW, fontSize: 12, fontWeight: 700, fontFamily: FONT,
+              }}>
+                Edit
+              </button>
+            ) : (
+              <button onClick={() => { setEditingLevel(false); setSelectedLevel(currentLevel); }} style={{
+                padding: '6px 10px', borderRadius: 10, cursor: 'pointer',
+                background: theme.card, border: `1px solid ${theme.cardBorder}`,
+                color: theme.subtext, display: 'flex', fontFamily: FONT,
+              }}>
+                <X size={15} />
+              </button>
+            )}
+          </div>
+
+          {editingLevel && (
+            <div style={{ marginTop: 14 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 12 }}>
+                {LEVELS.map(l => (
+                  <button key={l} onClick={() => setSelectedLevel(l)} style={{
+                    padding: '10px 0', borderRadius: 10, cursor: 'pointer',
+                    border: `2px solid ${selectedLevel === l ? YELLOW : theme.cardBorder}`,
+                    background: selectedLevel === l ? `${YELLOW}15` : theme.card,
+                    color: selectedLevel === l ? YELLOW : theme.subtext,
+                    fontWeight: 700, fontSize: 13, fontFamily: FONT, transition: 'all 0.2s',
+                  }}>
+                    {l}
+                  </button>
+                ))}
+              </div>
+              <button
+                onClick={handleSaveLevel}
+                disabled={!selectedLevel || savingLevel}
+                style={{
+                  width: '100%', padding: '11px', borderRadius: 12, cursor: 'pointer',
+                  background: (!selectedLevel || savingLevel) ? theme.card : `linear-gradient(135deg, ${YELLOW}, #e67e22)`,
+                  border: 'none', color: 'white', fontWeight: 800, fontSize: 13, fontFamily: FONT,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7,
+                  transition: 'all 0.2s',
+                }}>
+                <Save size={15} /> {savingLevel ? 'Saving...' : 'Save Level'}
+              </button>
+            </div>
+          )}
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 14 }}>
