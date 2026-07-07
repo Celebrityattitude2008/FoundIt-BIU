@@ -61,6 +61,7 @@ export default function AuthPage() {
           gender: 'male',
           hostel: '',
           room: '',
+          level: '',
           plan: 'free',
           reputation: 0,
           onboarded: false,

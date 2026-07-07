@@ -16,6 +16,7 @@ export interface UserProfile {
   gender: 'male' | 'female';
   hostel: string;
   room: string;
+  level: string;
   plan: 'free' | 'pro';
   reputation: number;
   onboarded: boolean;
@@ -88,6 +89,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         gender: 'male',
         hostel: '',
         room: '',
+        level: '',
         plan: 'free',
         reputation: 0,
         onboarded: false,

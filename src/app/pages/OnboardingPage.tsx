@@ -59,10 +59,10 @@ export default function OnboardingPage() {
   const [form, setForm] = useState({
     name: profile?.name || user?.displayName || '',
     matric: profile?.matric || '',
-    gender: 'male' as 'male' | 'female',
-    hostel: '',
-    room: '',
-    level: '',
+    gender: (profile?.gender || 'male') as 'male' | 'female',
+    hostel: profile?.hostel || '',
+    room: profile?.room || '',
+    level: profile?.level || '',
   });
 
   useEffect(() => {

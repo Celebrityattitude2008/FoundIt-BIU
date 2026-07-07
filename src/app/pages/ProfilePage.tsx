@@ -21,7 +21,7 @@ export default function ProfilePage() {
   const nav = useNavigate();
   const [stats, setStats] = useState({ posted: 0, resolved: 0 });
   const [editingLevel, setEditingLevel] = useState(false);
-  const [selectedLevel, setSelectedLevel] = useState((profile as any)?.level || '');
+  const [selectedLevel, setSelectedLevel] = useState(profile?.level || '');
   const [savingLevel, setSavingLevel] = useState(false);
 
   useEffect(() => {
@@ -35,7 +35,7 @@ export default function ProfilePage() {
   }, [user]);
 
   useEffect(() => {
-    setSelectedLevel((profile as any)?.level || '');
+    setSelectedLevel(profile?.level || '');
   }, [profile]);
 
   const handleLogout = async () => {
@@ -64,7 +64,7 @@ export default function ProfilePage() {
 
   const badge = reputationBadge();
   const chatPath = `/group-chat/${profile?.gender === 'male' ? 'boys' : 'girls'}`;
-  const currentLevel = (profile as any)?.level || '';
+  const currentLevel = profile?.level || '';
 
   const menuItems = [
     { icon: <ClipboardList size={18} />, label: 'My Reports', desc: `${stats.posted} total posts`, action: () => nav('/feed') },
