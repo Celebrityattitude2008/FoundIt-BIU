@@ -6,9 +6,10 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { PINK, CYAN, YELLOW, FONT, glassCard } from '../components/shared';
 import {
   Zap, Image, CircleDollarSign, SlidersHorizontal, Clock,
-  Eye, Bell, Trophy, BarChart2, CheckSquare, Brain,
-  Megaphone, ShieldBan, FileDown, Building2, CheckCircle, Lock
+  Eye, Bell, Trophy, CheckCircle, Lock, Loader2
 } from 'lucide-react';
+import { useFlutterwave, closePaymentModal } from 'flutterwave-react-v3';
+import { useState } from 'react';
 
 const PRO_FEATURES = [
   { icon: <Zap size={18} />, title: 'Priority Posting', desc: 'Posts appear at top of feed instantly' },
@@ -34,16 +35,65 @@ const FREE_FEATURES = [
   'Reputation badge system',
 ];
 
+const PRO_AMOUNT = 3000; // ₦3,000/month
+
 export default function PlanSelectPage() {
-  const { user, refreshProfile } = useAuth();
+  const { user, profile, refreshProfile } = useAuth();
   const { theme } = useTheme();
   const nav = useNavigate();
+  const [upgrading, setUpgrading] = useState(false);
+
+  const flutterwaveConfig = {
+    public_key: import.meta.env.VITE_FLUTTERWAVE_PUBLIC_KEY as string,
+    tx_ref: `foundit-pro-${user?.uid}-${Date.now()}`,
+    amount: PRO_AMOUNT,
+    currency: 'NGN',
+    payment_options: 'card,ussd,banktransfer',
+    customer: {
+      email: user?.email || '',
+      name: profile?.name || user?.displayName || '',
+      phone_number: '',
+    },
+    customizations: {
+      title: 'FoundIt BIU Pro',
+      description: 'Pro Student Plan – ₦3,000/month',
+      logo: 'https://foundit-71117.firebaseapp.com/favicon.ico',
+    },
+  };
+
+  const handleFlutterPayment = useFlutterwave(flutterwaveConfig);
 
   const chooseFree = async () => {
     if (!user) return;
     await updateDoc(doc(db, 'users', user.uid), { plan: 'free', planSelected: true });
     await refreshProfile();
     nav('/');
+  };
+
+  const choosePro = () => {
+    if (!user) return;
+    handleFlutterPayment({
+      callback: async (response) => {
+        closePaymentModal();
+        if (response.status === 'successful') {
+          setUpgrading(true);
+          try {
+            await updateDoc(doc(db, 'users', user.uid), {
+              plan: 'pro',
+              planSelected: true,
+              proSince: new Date().toISOString(),
+              proTxRef: response.tx_ref,
+              proFlwRef: response.flw_ref,
+            });
+            await refreshProfile();
+            nav('/');
+          } finally {
+            setUpgrading(false);
+          }
+        }
+      },
+      onClose: () => {},
+    });
   };
 
   return (
@@ -121,7 +171,7 @@ export default function PlanSelectPage() {
               color: '#000', fontSize: 9, fontWeight: 900,
               padding: '4px 10px', borderRadius: 20, letterSpacing: 1,
             }}>
-              COMING SOON
+              MOST POPULAR
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
@@ -140,7 +190,7 @@ export default function PlanSelectPage() {
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 18 }}>
               {PRO_FEATURES.map(f => (
                 <div key={f.title} style={{
-                  ...glassCard(theme), padding: '11px 10px', borderRadius: 12, opacity: 0.72,
+                  ...glassCard(theme), padding: '11px 10px', borderRadius: 12,
                 }}>
                   <div style={{ color: PINK, marginBottom: 5 }}>{f.icon}</div>
                   <div style={{ color: theme.text, fontSize: 11, fontWeight: 700, marginBottom: 2 }}>{f.title}</div>
@@ -149,19 +199,29 @@ export default function PlanSelectPage() {
               ))}
             </div>
 
-            <button disabled style={{
-              width: '100%', padding: '13px', borderRadius: 14,
-              background: `rgba(255,77,109,0.06)`,
-              border: `1.5px solid ${PINK}44`,
-              color: `${PINK}77`, fontWeight: 800, fontSize: 14,
-              cursor: 'not-allowed', fontFamily: FONT,
-              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7,
-            }}>
-              <Lock size={15} /> Coming Soon
+            <button
+              onClick={choosePro}
+              disabled={upgrading}
+              style={{
+                width: '100%', padding: '13px', borderRadius: 14,
+                background: `linear-gradient(135deg, ${PINK}, #c0392b)`,
+                border: 'none',
+                color: '#fff', fontWeight: 800, fontSize: 14,
+                cursor: upgrading ? 'not-allowed' : 'pointer',
+                fontFamily: FONT, opacity: upgrading ? 0.7 : 1,
+                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7,
+                boxShadow: `0 4px 18px rgba(255,77,109,0.4)`,
+              }}>
+              {upgrading
+                ? <><Loader2 size={15} style={{ animation: 'spin 1s linear infinite' }} /> Activating Pro…</>
+                : <><Zap size={15} /> Upgrade to Pro — ₦3,000/mo</>
+              }
             </button>
           </div>
         </div>
       </div>
+
+      <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
     </div>
   );
 }

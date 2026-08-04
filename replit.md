@@ -42,6 +42,37 @@ A lost & found app for Benson Idahosa University students. Built with React + Fi
 - `groupChats/{chatId}/messages` — group chat messages (boys_general, girls_general)
 - `groupChatMembers/{chatId}/members/{uid}` — group membership
 
+## Vercel Deployment
+
+### Steps
+1. Push to GitHub (or connect this repo directly in Vercel)
+2. In Vercel → Project Settings → Environment Variables, add **all** of the following:
+
+| Variable | Value |
+|---|---|
+| `VITE_FIREBASE_API_KEY` | AIzaSyCsLCTMznH5eIEKnEPzOqRCldNCmIrYOcw |
+| `VITE_FIREBASE_AUTH_DOMAIN` | foundit-71117.firebaseapp.com |
+| `VITE_FIREBASE_PROJECT_ID` | foundit-71117 |
+| `VITE_FIREBASE_STORAGE_BUCKET` | foundit-71117.firebasestorage.app |
+| `VITE_FIREBASE_MESSAGING_SENDER_ID` | 756814160883 |
+| `VITE_FIREBASE_APP_ID` | 1:756814160883:web:3553e81766c17458ad2886 |
+| `VITE_FLUTTERWAVE_PUBLIC_KEY` | your live public key from Flutterwave dashboard |
+
+3. After first deploy, copy your production domain (e.g. `foundit.vercel.app`) and add it to:
+   - Firebase Console → Authentication → Settings → Authorized domains
+   - Flutterwave Dashboard → Settings → Webhooks/Allowed domains (optional but recommended)
+
+### Build settings (already in vercel.json)
+- Build command: `npm run build`
+- Output directory: `dist`
+- Framework: Vite
+
+## Flutterwave Payment
+- Live public key stored in `VITE_FLUTTERWAVE_PUBLIC_KEY`
+- Pro plan price: ₦3,000/month
+- On successful payment, user's Firestore doc is updated: `plan: 'pro'`, `proTxRef`, `proFlwRef`, `proSince`
+- Secret key is NOT used in the frontend — only needed if you add server-side payment verification later
+
 ## User Preferences
 - Admin email is hardcoded as pauladamu@gmail.com
-- Pro features are all "Coming Soon" — no payment implemented yet
+- Pro plan payment live via Flutterwave (₦3,000/month)
