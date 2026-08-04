@@ -1,12 +1,14 @@
 import { useEffect, useState, useRef } from 'react';
-import { useNavigate } from 'react-router';
+import { doc, updateDoc } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
-import { PINK, CYAN, YELLOW, FONT, glassCard } from './shared';
+import { PINK, YELLOW, FONT, glassCard } from './shared';
 import {
   X, Zap, Image, CircleDollarSign, SlidersHorizontal,
-  Clock, Eye, Bell, Trophy,
+  Clock, Eye, Bell, Trophy, Loader2,
 } from 'lucide-react';
+import { useFlutterwave, closePaymentModal } from 'flutterwave-react-v3';
 
 const PRO_HIGHLIGHTS = [
   { icon: <Zap size={15} />, text: 'Priority Posting — top of feed instantly' },
@@ -20,39 +22,57 @@ const PRO_HIGHLIGHTS = [
 ];
 
 const COOLDOWN_SECS = 6;
-const RESHOW_INTERVAL = 10_000; // 10 seconds
+const RESHOW_INTERVAL = 10_000;
 
 export default function ProUpgradeModal() {
-  const { profile } = useAuth();
+  const { user, profile, refreshProfile } = useAuth();
   const { theme } = useTheme();
-  const nav = useNavigate();
   const [visible, setVisible] = useState(false);
-  const [cooldown, setCooldown] = useState(0); // seconds remaining on cancel btn
+  const [cooldown, setCooldown] = useState(0);
+  const [upgrading, setUpgrading] = useState(false);
   const cooldownRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const reshowRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Show modal every 10 seconds for free users
+  /* ── Flutterwave config ── */
+  const flutterwaveConfig = {
+    public_key: import.meta.env.VITE_FLUTTERWAVE_CLIENT_ID as string,
+    tx_ref: `foundit-pro-${user?.uid}-${Date.now()}`,
+    amount: 3000,
+    currency: 'NGN',
+    payment_options: 'card,ussd,banktransfer',
+    customer: {
+      email: user?.email || '',
+      name: profile?.name || user?.displayName || '',
+      phone_number: '',
+    },
+    customizations: {
+      title: 'FoundIt BIU Pro',
+      description: 'Pro Student Plan — ₦3,000/month',
+      logo: 'https://foundit-71117.firebaseapp.com/favicon.ico',
+    },
+  };
+
+  const handleFlutterPayment = useFlutterwave(flutterwaveConfig);
+
+  /* ── Show modal every 10s for free users ── */
+  const startCooldown = () => {
+    setCooldown(COOLDOWN_SECS);
+    if (cooldownRef.current) clearInterval(cooldownRef.current);
+    cooldownRef.current = setInterval(() => {
+      setCooldown(prev => {
+        if (prev <= 1) { clearInterval(cooldownRef.current!); return 0; }
+        return prev - 1;
+      });
+    }, 1000);
+  };
+
   useEffect(() => {
     if (profile?.plan !== 'free') return;
 
-    const show = () => {
+    const firstTimer = setTimeout(() => {
       setVisible(true);
-      // Start cancel button cooldown
-      setCooldown(COOLDOWN_SECS);
-      if (cooldownRef.current) clearInterval(cooldownRef.current);
-      cooldownRef.current = setInterval(() => {
-        setCooldown(prev => {
-          if (prev <= 1) {
-            clearInterval(cooldownRef.current!);
-            return 0;
-          }
-          return prev - 1;
-        });
-      }, 1000);
-    };
-
-    // First show after 6s, then every 10s after dismiss
-    const firstTimer = setTimeout(show, 6000);
+      startCooldown();
+    }, 6000);
 
     return () => {
       clearTimeout(firstTimer);
@@ -62,21 +82,38 @@ export default function ProUpgradeModal() {
   }, [profile?.plan]);
 
   const handleDismiss = () => {
-    if (cooldown > 0) return; // blocked during cooldown
+    if (cooldown > 0) return;
     setVisible(false);
-    // Schedule next appearance
     if (reshowRef.current) clearTimeout(reshowRef.current);
     reshowRef.current = setTimeout(() => {
       setVisible(true);
-      setCooldown(COOLDOWN_SECS);
-      if (cooldownRef.current) clearInterval(cooldownRef.current);
-      cooldownRef.current = setInterval(() => {
-        setCooldown(prev => {
-          if (prev <= 1) { clearInterval(cooldownRef.current!); return 0; }
-          return prev - 1;
-        });
-      }, 1000);
+      startCooldown();
     }, RESHOW_INTERVAL);
+  };
+
+  /* ── Pay now ── */
+  const handleUpgrade = () => {
+    handleFlutterPayment({
+      callback: async (response) => {
+        closePaymentModal();
+        if (response.status === 'successful') {
+          setUpgrading(true);
+          try {
+            await updateDoc(doc(db, 'users', user!.uid), {
+              plan: 'pro',
+              proSince: new Date().toISOString(),
+              proTxRef: response.tx_ref,
+              proFlwRef: response.flw_ref,
+            });
+            await refreshProfile();
+            setVisible(false);
+          } finally {
+            setUpgrading(false);
+          }
+        }
+      },
+      onClose: () => {},
+    });
   };
 
   if (!visible) return null;
@@ -87,7 +124,7 @@ export default function ProUpgradeModal() {
       background: 'rgba(0,0,0,0.72)',
       backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)',
       display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
-      padding: '0 0 24px',
+      padding: '0 16px 24px',
       animation: 'fadeIn 0.3s ease',
     }}>
       <div style={{
@@ -101,11 +138,10 @@ export default function ProUpgradeModal() {
         position: 'relative',
       }}>
 
-        {/* Close — locked during cooldown */}
+        {/* Close X — locked during cooldown */}
         <button
           onClick={handleDismiss}
           disabled={cooldown > 0}
-          title={cooldown > 0 ? `Wait ${cooldown}s…` : 'Dismiss'}
           style={{
             position: 'absolute', top: 14, right: 14,
             width: 34, height: 34, borderRadius: 10,
@@ -133,10 +169,7 @@ export default function ProUpgradeModal() {
           </span>
         </div>
 
-        <h3 style={{
-          color: theme.text, fontSize: 20, fontWeight: 900,
-          margin: '0 0 6px', letterSpacing: -0.5,
-        }}>
+        <h3 style={{ color: theme.text, fontSize: 20, fontWeight: 900, margin: '0 0 6px', letterSpacing: -0.5 }}>
           Find your stuff <span style={{ color: PINK }}>faster</span> with Pro
         </h3>
         <p style={{ color: theme.subtext, fontSize: 13, margin: '0 0 18px', lineHeight: 1.5 }}>
@@ -157,19 +190,23 @@ export default function ProUpgradeModal() {
           ))}
         </div>
 
-        {/* Upgrade CTA */}
+        {/* Upgrade CTA — triggers Flutterwave directly */}
         <button
-          onClick={() => { setVisible(false); nav('/plan'); }}
+          onClick={handleUpgrade}
+          disabled={upgrading}
           style={{
             width: '100%', padding: '14px', borderRadius: 14,
-            background: `linear-gradient(135deg, ${PINK}, #c0392b)`,
+            background: upgrading ? `${PINK}88` : `linear-gradient(135deg, ${PINK}, #c0392b)`,
             border: 'none', color: 'white', fontWeight: 900, fontSize: 15,
-            cursor: 'pointer', fontFamily: FONT,
+            cursor: upgrading ? 'not-allowed' : 'pointer', fontFamily: FONT,
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
             boxShadow: `0 4px 20px rgba(255,77,109,0.4)`,
-            marginBottom: 10,
+            marginBottom: 10, transition: 'all 0.2s',
           }}>
-          <Zap size={16} /> Upgrade to Pro — ₦3,000/mo
+          {upgrading
+            ? <><Loader2 size={15} style={{ animation: 'spin 1s linear infinite' }} /> Activating Pro…</>
+            : <><Zap size={16} /> Upgrade to Pro — ₦3,000/mo</>
+          }
         </button>
 
         {/* Dismiss — locked with countdown */}
@@ -192,6 +229,7 @@ export default function ProUpgradeModal() {
       <style>{`
         @keyframes fadeIn  { from { opacity: 0 } to { opacity: 1 } }
         @keyframes slideUp { from { transform: translateY(80px); opacity: 0 } to { transform: translateY(0); opacity: 1 } }
+        @keyframes spin    { from { transform: rotate(0deg) } to { transform: rotate(360deg) } }
       `}</style>
     </div>
   );
