@@ -7,6 +7,7 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { PINK, CYAN, GREEN, YELLOW, FONT, glassCard } from '../components/shared';
 import AppHeader from '../components/AppHeader';
 import BottomNav from '../components/BottomNav';
+import ProUpgradeModal from '../components/ProUpgradeModal';
 import {
   Frown, Target, CheckCircle, LayoutList, MessageCircle,
   User, CreditCard, Key, Zap, Smartphone, ShoppingBag,
@@ -201,6 +202,7 @@ export default function HomePage() {
       </div>
 
       <BottomNav />
+      <ProUpgradeModal />
     </div>
   );
 }

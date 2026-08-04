@@ -1,45 +1,51 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router';
-import { doc, updateDoc, collection, getDocs, serverTimestamp, setDoc } from 'firebase/firestore';
+import { doc, updateDoc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
-import { PINK, FONT, glassCard } from '../components/shared';
-import { User, Hash, Building2, DoorOpen, ArrowLeft, ArrowRight, CheckCircle, GraduationCap, MessageCircle } from 'lucide-react';
+import { PINK, CYAN, FONT, glassCard } from '../components/shared';
+import {
+  User, Hash, Building2, DoorOpen, ArrowLeft, ArrowRight,
+  CheckCircle, GraduationCap, MapPin, Zap, Loader2, ShieldAlert,
+} from 'lucide-react';
+import { useFlutterwave, closePaymentModal } from 'flutterwave-react-v3';
 
-interface Hostel { id: string; name: string; gender: string; }
+/* ─── Campus / Hostel data ─────────────────────────────────────── */
 
-const BIU_HOSTELS: Hostel[] = [
-  { id: 'peace', name: 'Peace Hostel', gender: 'male' },
-  { id: 'champions', name: 'Champions Hostel', gender: 'male' },
-  { id: 'grace', name: 'Grace Hostel', gender: 'male' },
-  { id: 'love', name: 'Love Hostel', gender: 'male' },
-  { id: 'splendor', name: 'Splendor Hostel', gender: 'male' },
-  { id: 'above_only', name: 'Above Only Hostel', gender: 'male' },
-  { id: 'balm', name: 'Balm of Gilead', gender: 'male' },
-  { id: 'favour', name: 'Favour Hostel', gender: 'female' },
-  { id: 'purpose', name: 'Purpose Hostel', gender: 'female' },
-  { id: 'destiny', name: 'Destiny Hostel', gender: 'female' },
-];
+const LEGACY_HOSTELS = {
+  male: ['Peace Hostel', 'Champions Hostel', 'Grace Hostel', 'Love Hostel', 'Splendor Hostel', 'Above Only Hostel', 'Balm of Gilead'],
+  female: ['Favour Hostel', 'Purpose Hostel', 'Destiny Hostel'],
+};
 
-const LEVELS = ['100 Level', '200 Level', '300 Level', '400 Level'];
+const HERITAGE_HOSTELS = {
+  male: ['Peace Hostel', 'Valor Hostel', 'Wisdom Hostel', 'Bishop Hostel'],
+  female: ['Agape Hostel', 'Faith Hostel', 'Overcomers Hostel', 'Virtue Hostel', 'Wisdom Hostel', 'Bishop Hostel'],
+};
+
+const CAMPUSES = ['Legacy Campus', 'Heritage Campus'] as const;
+const LEVELS = ['100 Level', '200 Level', '300 Level', '400 Level'] as const;
+
+function getHostels(campus: string, gender: 'male' | 'female'): string[] {
+  if (campus === 'Heritage Campus') return HERITAGE_HOSTELS[gender];
+  if (campus === 'Legacy Campus') return LEGACY_HOSTELS[gender];
+  return [];
+}
+
+/* ─── Styles ───────────────────────────────────────────────────── */
 
 const labelStyle = {
   display: 'block' as const, color: '#888', fontSize: 11,
-  fontWeight: 700, marginBottom: 7, letterSpacing: 0.6, textTransform: 'uppercase' as const,
+  fontWeight: 700 as const, marginBottom: 7, letterSpacing: 0.6,
+  textTransform: 'uppercase' as const,
 };
 
-function InputRow({
-  icon, label, children,
-}: { icon: React.ReactNode; label: string; children: React.ReactNode }) {
+function InputRow({ icon, label, children }: { icon: React.ReactNode; label: string; children: React.ReactNode }) {
   return (
     <div>
       <label style={labelStyle}>{label}</label>
       <div style={{ position: 'relative' }}>
-        <div style={{
-          position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)',
-          color: '#888', display: 'flex', pointerEvents: 'none',
-        }}>
+        <div style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: '#888', display: 'flex', pointerEvents: 'none' }}>
           {icon}
         </div>
         {children}
@@ -48,23 +54,31 @@ function InputRow({
   );
 }
 
+/* ─── Main Component ───────────────────────────────────────────── */
+
+const STORAGE_KEY = (uid: string) => `foundit_onboarding_${uid}`;
+
 export default function OnboardingPage() {
   const { user, profile, refreshProfile } = useAuth();
   const { theme } = useTheme();
   const nav = useNavigate();
-  const [step, setStep] = useState(1);
-  const [hostels, setHostels] = useState<Hostel[]>([]);
+  const [step, setStep] = useState<1 | 2>(1);
   const [saving, setSaving] = useState(false);
-  const [showPaymentNotice, setShowPaymentNotice] = useState(false);
+  const [paymentWall, setPaymentWall] = useState(false);
+  const [paymentProcessing, setPaymentProcessing] = useState(false);
+  const txRef = useRef(`foundit-100l-${user?.uid}-${Date.now()}`);
+
   const [form, setForm] = useState({
-    name: profile?.name || user?.displayName || '',
-    matric: profile?.matric || '',
-    gender: (profile?.gender || 'male') as 'male' | 'female',
-    hostel: profile?.hostel || '',
-    room: profile?.room || '',
-    level: profile?.level || '',
+    name: '',
+    matric: '',
+    gender: 'male' as 'male' | 'female',
+    level: '',
+    campus: '',
+    hostel: '',
+    room: '',
   });
 
+  /* ── Redirect if already onboarded ── */
   useEffect(() => {
     if (profile?.onboarded) {
       if (profile?.planSelected) nav('/');
@@ -72,37 +86,109 @@ export default function OnboardingPage() {
     }
   }, [profile, nav]);
 
+  /* ── Load saved draft from localStorage ── */
   useEffect(() => {
-    getDocs(collection(db, 'hostels')).then(snap => {
-      const list = snap.docs.map(d => ({ id: d.id, ...d.data() } as Hostel));
-      setHostels(list.length ? list : BIU_HOSTELS);
-    });
-  }, []);
+    if (!user?.uid) return;
+    const raw = localStorage.getItem(STORAGE_KEY(user.uid));
+    if (!raw) return;
+    try {
+      const saved = JSON.parse(raw);
+      if (saved.form) setForm(f => ({ ...f, ...saved.form }));
+      if (saved.step) setStep(saved.step);
+      if (saved.paymentWall) setPaymentWall(saved.paymentWall);
+    } catch { /* ignore */ }
+  }, [user?.uid]);
 
-  const filteredHostels = hostels.filter(h => h.gender === form.gender);
+  /* ── Persist draft to localStorage on every change ── */
+  useEffect(() => {
+    if (!user?.uid) return;
+    localStorage.setItem(STORAGE_KEY(user.uid), JSON.stringify({ form, step, paymentWall }));
+  }, [form, step, paymentWall, user?.uid]);
 
+  /* ── Clear hostel when campus or gender changes ── */
+  const setGender = (g: 'male' | 'female') => setForm(f => ({ ...f, gender: g, hostel: '' }));
+  const setCampus = (c: string) => setForm(f => ({ ...f, campus: c, hostel: '' }));
+
+  const filteredHostels = getHostels(form.campus, form.gender);
+
+  /* ── Flutterwave config for 100L ── */
+  const flutterwaveConfig = {
+    public_key: import.meta.env.VITE_FLUTTERWAVE_CLIENT_ID as string,
+    tx_ref: txRef.current,
+    amount: 4000,
+    currency: 'NGN',
+    payment_options: 'card,ussd,banktransfer',
+    customer: {
+      email: user?.email || '',
+      name: form.name || user?.displayName || '',
+      phone_number: '',
+    },
+    customizations: {
+      title: 'FoundIt BIU — 100L Activation',
+      description: '100 Level account activation fee — ₦4,000',
+      logo: 'https://foundit-71117.firebaseapp.com/favicon.ico',
+    },
+  };
+
+  const handleFlutterPayment = useFlutterwave(flutterwaveConfig);
+
+  /* ── Save profile to Firestore ── */
   const handleSave = async () => {
     if (!user) return;
     setSaving(true);
     try {
       await updateDoc(doc(db, 'users', user.uid), {
-        name: form.name.trim(), matric: form.matric.trim(),
-        gender: form.gender, hostel: form.hostel, room: form.room.trim(),
+        name: form.name.trim(),
+        matric: form.matric.trim(),
+        gender: form.gender,
+        campus: form.campus,
+        hostel: form.hostel,
+        room: form.room.trim(),
         level: form.level,
-        onboarded: true, updatedAt: serverTimestamp(),
+        onboarded: true,
+        updatedAt: serverTimestamp(),
       });
       const chatId = form.gender === 'male' ? 'boys_general' : 'girls_general';
       await setDoc(doc(db, 'groupChatMembers', chatId, 'members', user.uid), {
-        uid: user.uid, name: form.name.trim(), joinedAt: serverTimestamp(),
+        uid: user.uid,
+        name: form.name.trim(),
+        joinedAt: serverTimestamp(),
       });
       await refreshProfile();
       if (form.level === '100 Level') {
-        setShowPaymentNotice(true);
+        setPaymentWall(true);
       } else {
+        localStorage.removeItem(STORAGE_KEY(user.uid!));
         nav('/plan');
       }
     } catch (e) { console.error(e); }
     finally { setSaving(false); }
+  };
+
+  /* ── 100L payment handler ── */
+  const handleActivationPayment = () => {
+    handleFlutterPayment({
+      callback: async (response) => {
+        closePaymentModal();
+        if (response.status === 'successful') {
+          setPaymentProcessing(true);
+          try {
+            await updateDoc(doc(db, 'users', user!.uid), {
+              activationPaid: true,
+              activationTxRef: response.tx_ref,
+              activationFlwRef: response.flw_ref,
+              activationPaidAt: new Date().toISOString(),
+            });
+            await refreshProfile();
+            localStorage.removeItem(STORAGE_KEY(user!.uid));
+            nav('/plan');
+          } finally {
+            setPaymentProcessing(false);
+          }
+        }
+      },
+      onClose: () => {},
+    });
   };
 
   const inputStyle = {
@@ -112,7 +198,10 @@ export default function OnboardingPage() {
     outline: 'none', boxSizing: 'border-box' as const,
   };
 
-  if (showPaymentNotice) {
+  /* ══════════════════════════════════════════════
+     PAYMENT WALL — strict, no bypass
+  ══════════════════════════════════════════════ */
+  if (paymentWall) {
     return (
       <div style={{
         minHeight: '100vh', background: theme.bg, fontFamily: FONT,
@@ -120,92 +209,95 @@ export default function OnboardingPage() {
         justifyContent: 'center', padding: '24px 20px',
       }}>
         <div style={{ maxWidth: 440, width: '100%' }}>
-          <div style={{ ...glassCard(theme), padding: '32px 24px', textAlign: 'center' }}>
-            <div style={{
-              width: 64, height: 64, borderRadius: 20, margin: '0 auto 16px',
-              background: 'linear-gradient(135deg, #f39c12, #e67e22)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              boxShadow: '0 6px 24px rgba(243,156,18,0.35)',
-            }}>
-              <MessageCircle size={30} color="white" />
+          <div style={{ ...glassCard(theme), padding: '32px 24px' }}>
+
+            {/* Icon */}
+            <div style={{ textAlign: 'center', marginBottom: 22 }}>
+              <div style={{
+                width: 70, height: 70, borderRadius: 22, margin: '0 auto 16px',
+                background: 'linear-gradient(135deg, #f39c12, #e67e22)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                boxShadow: '0 6px 28px rgba(243,156,18,0.4)',
+              }}>
+                <ShieldAlert size={32} color="white" />
+              </div>
+              <h2 style={{ color: theme.text, fontSize: 22, fontWeight: 900, margin: '0 0 8px' }}>
+                100 Level Activation Required
+              </h2>
+              <p style={{ color: theme.subtext, fontSize: 13, margin: 0, lineHeight: 1.6 }}>
+                All 100 Level students must pay a one-time activation fee to access FoundIt BIU.
+                This cannot be skipped.
+              </p>
             </div>
 
-            <h2 style={{ color: theme.text, fontSize: 22, fontWeight: 900, margin: '0 0 10px' }}>
-              100 Level Activation
-            </h2>
-            <p style={{ color: theme.subtext, fontSize: 13, margin: '0 0 20px', lineHeight: 1.6 }}>
-              As a 100 Level student, a one-time activation fee of{' '}
-              <span style={{ color: '#f39c12', fontWeight: 800 }}>₦3,000</span> is required to activate your account.
-            </p>
-
+            {/* Amount box */}
             <div style={{
-              background: theme.inputBg, border: `1.5px solid ${theme.inputBorder}`,
-              borderRadius: 14, padding: '18px 16px', marginBottom: 20, textAlign: 'left',
+              background: 'linear-gradient(135deg, rgba(243,156,18,0.12), rgba(230,126,34,0.08))',
+              border: '1.5px solid rgba(243,156,18,0.35)',
+              borderRadius: 16, padding: '20px', marginBottom: 20, textAlign: 'center',
+            }}>
+              <div style={{ color: theme.dimtext, fontSize: 11, fontWeight: 700, letterSpacing: 0.8, textTransform: 'uppercase', marginBottom: 6 }}>
+                Activation Fee
+              </div>
+              <div style={{ color: '#f39c12', fontSize: 40, fontWeight: 900, letterSpacing: -1, lineHeight: 1 }}>
+                ₦4,000
+              </div>
+              <div style={{ color: theme.dimtext, fontSize: 12, marginTop: 6 }}>One-time · Non-refundable</div>
+            </div>
+
+            {/* What you get */}
+            <div style={{
+              background: theme.inputBg, border: `1px solid ${theme.inputBorder}`,
+              borderRadius: 14, padding: '14px 16px', marginBottom: 22,
             }}>
               <div style={{ color: theme.subtext, fontSize: 11, fontWeight: 700, letterSpacing: 0.6, marginBottom: 10, textTransform: 'uppercase' }}>
-                Payment Details
+                What you get
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                {[
-                  { label: 'Amount', value: '₦3,000' },
-                  { label: 'Bank', value: 'Moniepoint' },
-                  { label: 'Account Name', value: 'Paul Adamu' },
-                  { label: 'Account Number', value: '7041795388' },
-                ].map(row => (
-                  <div key={row.label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ color: theme.dimtext, fontSize: 12 }}>{row.label}</span>
-                    <span style={{ color: theme.text, fontSize: 13, fontWeight: 700 }}>{row.value}</span>
-                  </div>
-                ))}
-              </div>
+              {[
+                'Full access to FoundIt BIU',
+                'Report lost & found items on campus',
+                'Anonymous in-app chat',
+                'Hostel group chats',
+              ].map(item => (
+                <div key={item} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 7 }}>
+                  <CheckCircle size={13} color={CYAN} style={{ flexShrink: 0 }} />
+                  <span style={{ color: theme.subtext, fontSize: 12 }}>{item}</span>
+                </div>
+              ))}
             </div>
 
-            <div style={{
-              background: 'rgba(37,211,102,0.1)', border: '1.5px solid rgba(37,211,102,0.3)',
-              borderRadius: 14, padding: '14px 16px', marginBottom: 24,
-            }}>
-              <p style={{ color: '#25D366', fontSize: 13, fontWeight: 700, margin: '0 0 4px' }}>
-                After Payment
-              </p>
-              <p style={{ color: theme.subtext, fontSize: 12, margin: 0, lineHeight: 1.5 }}>
-                Send your payment receipt to{' '}
-                <span style={{ color: '#25D366', fontWeight: 800 }}>07041795388</span>{' '}
-                on WhatsApp to activate your account.
-              </p>
-            </div>
-
-            <a
-              href="https://wa.me/2347041795388"
-              target="_blank"
-              rel="noopener noreferrer"
+            {/* Pay button */}
+            <button
+              onClick={handleActivationPayment}
+              disabled={paymentProcessing}
               style={{
-                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
-                width: '100%', padding: '14px', borderRadius: 14,
-                background: 'linear-gradient(135deg, #25D366, #128C7E)',
-                border: 'none', color: 'white', fontWeight: 800, fontSize: 15,
-                cursor: 'pointer', fontFamily: FONT, textDecoration: 'none',
-                boxShadow: '0 4px 20px rgba(37,211,102,0.35)',
-                marginBottom: 12,
+                width: '100%', padding: '15px', borderRadius: 14,
+                background: 'linear-gradient(135deg, #f39c12, #e67e22)',
+                border: 'none', color: 'white', fontWeight: 900, fontSize: 15,
+                cursor: paymentProcessing ? 'not-allowed' : 'pointer',
+                fontFamily: FONT, opacity: paymentProcessing ? 0.7 : 1,
+                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+                boxShadow: '0 4px 20px rgba(243,156,18,0.4)',
               }}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="white">
-                <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
-              </svg>
-              Send Receipt on WhatsApp
-            </a>
-
-            <button onClick={() => nav('/plan')} style={{
-              width: '100%', padding: '12px', borderRadius: 14, cursor: 'pointer',
-              background: 'none', border: `1.5px solid ${theme.cardBorder}`,
-              color: theme.subtext, fontWeight: 700, fontSize: 14, fontFamily: FONT,
-            }}>
-              I'll do this later
+              {paymentProcessing
+                ? <><Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} /> Activating…</>
+                : <><Zap size={16} /> Pay ₦4,000 & Activate Account</>
+              }
             </button>
+
+            <p style={{ color: theme.dimtext, fontSize: 11, textAlign: 'center', marginTop: 14, lineHeight: 1.5 }}>
+              Secured by Flutterwave · Pay by card, USSD, or bank transfer
+            </p>
           </div>
         </div>
+        <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
       </div>
     );
   }
 
+  /* ══════════════════════════════════════════════
+     MAIN ONBOARDING FORM
+  ══════════════════════════════════════════════ */
   return (
     <div style={{
       minHeight: '100vh', background: theme.bg, fontFamily: FONT,
@@ -213,6 +305,8 @@ export default function OnboardingPage() {
       justifyContent: 'flex-start', padding: '40px 20px 40px',
     }}>
       <div style={{ maxWidth: 440, width: '100%' }}>
+
+        {/* Header */}
         <div style={{ textAlign: 'center', marginBottom: 28 }}>
           <div style={{
             width: 60, height: 60, borderRadius: 20, margin: '0 auto 14px',
@@ -230,6 +324,7 @@ export default function OnboardingPage() {
           </p>
         </div>
 
+        {/* Step indicator */}
         <div style={{ display: 'flex', gap: 6, marginBottom: 22 }}>
           {[1, 2].map(s => (
             <div key={s} style={{
@@ -241,7 +336,9 @@ export default function OnboardingPage() {
         </div>
 
         <div style={{ ...glassCard(theme), padding: '26px 22px' }}>
-          {step === 1 ? (
+
+          {/* ── STEP 1: Personal Info ── */}
+          {step === 1 && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               <h3 style={{ color: theme.text, margin: '0 0 2px', fontSize: 17, fontWeight: 800 }}>Personal Info</h3>
 
@@ -257,34 +354,42 @@ export default function OnboardingPage() {
               <InputRow icon={<Hash size={16} />} label="Matric Number">
                 <input
                   style={inputStyle}
-                  placeholder="e.g. BIU/2021/CS/001"
+                  placeholder="e.g. BIU/2024/CS/001"
                   value={form.matric}
                   onChange={e => setForm(f => ({ ...f, matric: e.target.value }))}
                 />
               </InputRow>
 
+              {/* Level */}
               <div>
-                <label style={{ ...labelStyle, color: theme.subtext }}>Level</label>
+                <label style={{ ...labelStyle, color: theme.subtext }}>Academic Level</label>
                 <div style={{ position: 'relative' }}>
                   <GraduationCap size={16} color={theme.dimtext} style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
                   <select
                     style={{ ...inputStyle, appearance: 'none' } as any}
                     value={form.level}
-                    onChange={e => setForm(f => ({ ...f, level: e.target.value }))}
-                  >
-                    <option value="">Select your level...</option>
-                    {LEVELS.map(l => (
-                      <option key={l} value={l}>{l}</option>
-                    ))}
+                    onChange={e => setForm(f => ({ ...f, level: e.target.value }))}>
+                    <option value="">Select your level…</option>
+                    {LEVELS.map(l => <option key={l} value={l}>{l}</option>)}
                   </select>
                 </div>
+                {form.level === '100 Level' && (
+                  <div style={{
+                    marginTop: 8, padding: '9px 12px', borderRadius: 10,
+                    background: 'rgba(243,156,18,0.1)', border: '1px solid rgba(243,156,18,0.3)',
+                    color: '#f39c12', fontSize: 12, fontWeight: 600,
+                  }}>
+                    ⚠️ 100 Level requires a ₦4,000 activation fee to proceed.
+                  </div>
+                )}
               </div>
 
+              {/* Gender */}
               <div>
                 <label style={{ ...labelStyle, color: theme.subtext }}>Gender</label>
                 <div style={{ display: 'flex', gap: 10 }}>
                   {(['male', 'female'] as const).map(g => (
-                    <button key={g} onClick={() => setForm(f => ({ ...f, gender: g, hostel: '' }))} style={{
+                    <button key={g} onClick={() => setGender(g)} style={{
                       flex: 1, padding: '12px 0', borderRadius: 14, cursor: 'pointer',
                       border: `2px solid ${form.gender === g ? PINK : theme.cardBorder}`,
                       background: form.gender === g ? `rgba(255,77,109,0.12)` : theme.card,
@@ -302,35 +407,65 @@ export default function OnboardingPage() {
                 disabled={!form.name.trim() || !form.matric.trim() || !form.level}
                 style={{
                   width: '100%', padding: '14px', borderRadius: 14, cursor: 'pointer',
-                  background: (!form.name.trim() || !form.matric.trim() || !form.level) ? theme.card : `linear-gradient(135deg, ${PINK}, #e0304a)`,
-                  border: 'none', color: 'white', fontWeight: 800, fontSize: 15, fontFamily: FONT,
-                  boxShadow: (!form.name.trim() || !form.matric.trim() || !form.level) ? 'none' : '0 4px 20px rgba(255,77,109,0.35)',
-                  transition: 'all 0.2s', marginTop: 4,
+                  background: (!form.name.trim() || !form.matric.trim() || !form.level)
+                    ? theme.card
+                    : `linear-gradient(135deg, ${PINK}, #e0304a)`,
+                  border: 'none', color: 'white', fontWeight: 800, fontSize: 15,
+                  fontFamily: FONT, marginTop: 4,
+                  boxShadow: (!form.name.trim() || !form.matric.trim() || !form.level)
+                    ? 'none' : '0 4px 20px rgba(255,77,109,0.35)',
+                  transition: 'all 0.2s',
                   display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
                 }}>
                 Next <ArrowRight size={17} />
               </button>
             </div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-              <h3 style={{ color: theme.text, margin: '0 0 2px', fontSize: 17, fontWeight: 800 }}>Hostel Info</h3>
+          )}
 
+          {/* ── STEP 2: Campus + Hostel ── */}
+          {step === 2 && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <h3 style={{ color: theme.text, margin: '0 0 2px', fontSize: 17, fontWeight: 800 }}>Campus & Hostel</h3>
+
+              {/* Campus */}
               <div>
-                <label style={{ ...labelStyle, color: theme.subtext }}>Your Hostel</label>
-                <div style={{ position: 'relative' }}>
-                  <Building2 size={16} color={theme.dimtext} style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
-                  <select
-                    style={{ ...inputStyle, appearance: 'none' } as any}
-                    value={form.hostel}
-                    onChange={e => setForm(f => ({ ...f, hostel: e.target.value }))}>
-                    <option value="">Select your hostel...</option>
-                    {filteredHostels.map(h => (
-                      <option key={h.id} value={h.name}>{h.name}</option>
-                    ))}
-                  </select>
+                <label style={{ ...labelStyle, color: theme.subtext }}>Campus</label>
+                <div style={{ display: 'flex', gap: 10 }}>
+                  {CAMPUSES.map(c => (
+                    <button key={c} onClick={() => setCampus(c)} style={{
+                      flex: 1, padding: '12px 6px', borderRadius: 14, cursor: 'pointer',
+                      border: `2px solid ${form.campus === c ? PINK : theme.cardBorder}`,
+                      background: form.campus === c ? `rgba(255,77,109,0.12)` : theme.card,
+                      color: form.campus === c ? PINK : theme.subtext,
+                      fontWeight: 700, fontSize: 13, fontFamily: FONT, transition: 'all 0.2s',
+                    }}>
+                      <MapPin size={13} style={{ marginBottom: 3 }} />
+                      <br />{c}
+                    </button>
+                  ))}
                 </div>
               </div>
 
+              {/* Hostel — only shown after campus is selected */}
+              {form.campus && (
+                <div>
+                  <label style={{ ...labelStyle, color: theme.subtext }}>Your Hostel</label>
+                  <div style={{ position: 'relative' }}>
+                    <Building2 size={16} color={theme.dimtext} style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
+                    <select
+                      style={{ ...inputStyle, appearance: 'none' } as any}
+                      value={form.hostel}
+                      onChange={e => setForm(f => ({ ...f, hostel: e.target.value }))}>
+                      <option value="">Select your hostel…</option>
+                      {filteredHostels.map(h => (
+                        <option key={h} value={h}>{h}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              )}
+
+              {/* Room */}
               <InputRow icon={<DoorOpen size={16} />} label="Room Number">
                 <input
                   style={inputStyle}
@@ -349,21 +484,33 @@ export default function OnboardingPage() {
                 }}>
                   <ArrowLeft size={16} />
                 </button>
-                <button onClick={handleSave} disabled={!form.hostel || !form.room.trim() || saving} style={{
-                  flex: 1, padding: '13px', borderRadius: 14, cursor: 'pointer',
-                  background: (!form.hostel || !form.room.trim() || saving) ? theme.card : `linear-gradient(135deg, ${PINK}, #e0304a)`,
-                  border: 'none', color: 'white', fontWeight: 800, fontSize: 15, fontFamily: FONT,
-                  boxShadow: (!form.hostel || !form.room.trim()) ? 'none' : '0 4px 20px rgba(255,77,109,0.35)',
-                  transition: 'all 0.2s',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-                }}>
-                  <CheckCircle size={17} /> {saving ? 'Saving...' : 'Finish Setup'}
+                <button
+                  onClick={handleSave}
+                  disabled={!form.campus || !form.hostel || !form.room.trim() || saving}
+                  style={{
+                    flex: 1, padding: '13px', borderRadius: 14, cursor: 'pointer',
+                    background: (!form.campus || !form.hostel || !form.room.trim() || saving)
+                      ? theme.card
+                      : `linear-gradient(135deg, ${PINK}, #e0304a)`,
+                    border: 'none', color: 'white', fontWeight: 800, fontSize: 15,
+                    fontFamily: FONT,
+                    boxShadow: (!form.campus || !form.hostel || !form.room.trim())
+                      ? 'none' : '0 4px 20px rgba(255,77,109,0.35)',
+                    transition: 'all 0.2s',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+                  }}>
+                  {saving
+                    ? <><Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} /> Saving…</>
+                    : <><CheckCircle size={17} /> Finish Setup</>
+                  }
                 </button>
               </div>
             </div>
           )}
         </div>
       </div>
+
+      <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
     </div>
   );
 }
