@@ -9,7 +9,7 @@ import {
   User, Hash, Building2, DoorOpen, ArrowLeft, ArrowRight,
   CheckCircle, GraduationCap, MapPin, Zap, Loader2, ShieldAlert,
 } from 'lucide-react';
-import { useFlutterwave, closePaymentModal } from 'flutterwave-react-v3';
+import { openFlutterwaveCheckout } from '@/lib/useFlutterwaveV4';
 
 /* ─── Campus / Hostel data ─────────────────────────────────────── */
 
@@ -66,7 +66,6 @@ export default function OnboardingPage() {
   const [saving, setSaving] = useState(false);
   const [paymentWall, setPaymentWall] = useState(false);
   const [paymentProcessing, setPaymentProcessing] = useState(false);
-  const txRef = useRef(`foundit-100l-${user?.uid}-${Date.now()}`);
 
   const [form, setForm] = useState({
     name: '',
@@ -108,27 +107,6 @@ export default function OnboardingPage() {
 
   const filteredHostels = getHostels(form.campus, form.gender);
 
-  /* ── Flutterwave config for 100L ── */
-  const flutterwaveConfig = {
-    public_key: import.meta.env.VITE_FLUTTERWAVE_CLIENT_ID as string,
-    tx_ref: txRef.current,
-    amount: 4000,
-    currency: 'NGN',
-    payment_options: 'card,ussd,banktransfer',
-    customer: {
-      email: user?.email || '',
-      name: form.name || user?.displayName || '',
-      phone_number: '',
-    },
-    customizations: {
-      title: 'FoundIt BIU — 100L Activation',
-      description: '100 Level account activation fee — ₦4,000',
-      logo: 'https://foundit-71117.firebaseapp.com/favicon.ico',
-    },
-  };
-
-  const handleFlutterPayment = useFlutterwave(flutterwaveConfig);
-
   /* ── Save profile to Firestore ── */
   const handleSave = async () => {
     if (!user) return;
@@ -164,28 +142,35 @@ export default function OnboardingPage() {
 
   /* ── 100L payment handler ── */
   const handleActivationPayment = () => {
-    handleFlutterPayment({
-      callback: async (response) => {
-        closePaymentModal();
-        if (response.status === 'successful') {
-          setPaymentProcessing(true);
-          try {
-            await updateDoc(doc(db, 'users', user!.uid), {
-              activationPaid: true,
-              activationTxRef: response.tx_ref,
-              activationFlwRef: response.flw_ref,
-              activationPaidAt: new Date().toISOString(),
-            });
-            await refreshProfile();
-            localStorage.removeItem(STORAGE_KEY(user!.uid));
-            nav('/');
-          } finally {
-            setPaymentProcessing(false);
-          }
-        }
+    openFlutterwaveCheckout(
+      {
+        tx_ref: `foundit-100l-${user?.uid}-${Date.now()}`,
+        amount: 4000,
+        customer: { email: user?.email || '', name: form.name || user?.displayName || '' },
+        customizations: { title: 'FoundIt BIU — 100L Activation', description: '100 Level activation fee — ₦4,000' },
       },
-      onClose: () => {},
-    });
+      {
+        callback: async (response) => {
+          if (response.status === 'successful') {
+            setPaymentProcessing(true);
+            try {
+              await updateDoc(doc(db, 'users', user!.uid), {
+                activationPaid: true,
+                activationTxRef: response.tx_ref,
+                activationFlwRef: response.flw_ref,
+                activationPaidAt: new Date().toISOString(),
+              });
+              await refreshProfile();
+              localStorage.removeItem(STORAGE_KEY(user!.uid));
+              nav('/');
+            } finally {
+              setPaymentProcessing(false);
+            }
+          }
+        },
+        onClose: () => {},
+      }
+    );
   };
 
   const inputStyle = {

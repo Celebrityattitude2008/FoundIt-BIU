@@ -8,7 +8,7 @@ import {
   X, Zap, Image, CircleDollarSign, SlidersHorizontal,
   Clock, Eye, Bell, Trophy, Loader2,
 } from 'lucide-react';
-import { useFlutterwave, closePaymentModal } from 'flutterwave-react-v3';
+import { openFlutterwaveCheckout } from '@/lib/useFlutterwaveV4';
 
 const PRO_HIGHLIGHTS = [
   { icon: <Zap size={15} />, text: 'Priority Posting — top of feed instantly' },
@@ -33,26 +33,6 @@ export default function ProUpgradeModal() {
   const cooldownRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const reshowRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  /* ── Flutterwave config ── */
-  const flutterwaveConfig = {
-    public_key: import.meta.env.VITE_FLUTTERWAVE_CLIENT_ID as string,
-    tx_ref: `foundit-pro-${user?.uid}-${Date.now()}`,
-    amount: 3000,
-    currency: 'NGN',
-    payment_options: 'card,ussd,banktransfer',
-    customer: {
-      email: user?.email || '',
-      name: profile?.name || user?.displayName || '',
-      phone_number: '',
-    },
-    customizations: {
-      title: 'FoundIt BIU Pro',
-      description: 'Pro Student Plan — ₦3,000/month',
-      logo: 'https://foundit-71117.firebaseapp.com/favicon.ico',
-    },
-  };
-
-  const handleFlutterPayment = useFlutterwave(flutterwaveConfig);
 
   /* ── Show modal every 10s for free users ── */
   const startCooldown = () => {
@@ -93,27 +73,34 @@ export default function ProUpgradeModal() {
 
   /* ── Pay now ── */
   const handleUpgrade = () => {
-    handleFlutterPayment({
-      callback: async (response) => {
-        closePaymentModal();
-        if (response.status === 'successful') {
-          setUpgrading(true);
-          try {
-            await updateDoc(doc(db, 'users', user!.uid), {
-              plan: 'pro',
-              proSince: new Date().toISOString(),
-              proTxRef: response.tx_ref,
-              proFlwRef: response.flw_ref,
-            });
-            await refreshProfile();
-            setVisible(false);
-          } finally {
-            setUpgrading(false);
-          }
-        }
+    openFlutterwaveCheckout(
+      {
+        tx_ref: `foundit-pro-${user?.uid}-${Date.now()}`,
+        amount: 3000,
+        customer: { email: user?.email || '', name: profile?.name || user?.displayName || '' },
+        customizations: { title: 'FoundIt BIU Pro', description: 'Pro Student Plan — ₦3,000/month' },
       },
-      onClose: () => {},
-    });
+      {
+        callback: async (response) => {
+          if (response.status === 'successful') {
+            setUpgrading(true);
+            try {
+              await updateDoc(doc(db, 'users', user!.uid), {
+                plan: 'pro',
+                proSince: new Date().toISOString(),
+                proTxRef: response.tx_ref,
+                proFlwRef: response.flw_ref,
+              });
+              await refreshProfile();
+              setVisible(false);
+            } finally {
+              setUpgrading(false);
+            }
+          }
+        },
+        onClose: () => {},
+      }
+    );
   };
 
   if (!visible) return null;
