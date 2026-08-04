@@ -2,61 +2,96 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helper: check if the requester is the admin
+    // ── Helpers ────────────────────────────────────────────────────
+
     function isAdmin() {
       return request.auth != null && request.auth.token.email == 'pauladamu@gmail.com';
     }
 
-    // Helper: check if user is authenticated
     function isLoggedIn() {
       return request.auth != null;
     }
 
-    // Helper: check if the requester owns the document
     function isOwner(uid) {
       return request.auth != null && request.auth.uid == uid;
+    }
+
+    // Only fully onboarded users can post items
+    function isOnboarded() {
+      return isLoggedIn() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.onboarded == true;
+    }
+
+    // Fields a user is allowed to edit on their own profile
+    // Admin can write anything — this guard only applies to self-updates
+    function safeProfileFields() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return changed.hasOnly([
+        'name', 'matric', 'gender', 'campus', 'hostel', 'room',
+        'level', 'onboarded', 'planSelected', 'updatedAt', 'photoURL',
+        // Payment fields written by client after successful Flutterwave callback
+        'plan', 'proSince', 'proTxRef', 'proFlwRef',
+        'activationPaid', 'activationTxRef', 'activationFlwRef', 'activationPaidAt'
+      ]);
     }
 
     // ── Users ──────────────────────────────────────────────────────
     match /users/{userId} {
       allow read: if isLoggedIn();
+      // New account created on first Google sign-in
       allow create: if isOwner(userId);
-      allow update: if isOwner(userId) || isAdmin();
+      // Owners can only touch safe fields; admin can update anything
+      allow update: if (isOwner(userId) && safeProfileFields()) || isAdmin();
       allow delete: if isAdmin();
     }
 
     // ── Items (Lost & Found Posts) ──────────────────────────────────
     match /items/{itemId} {
       allow read: if isLoggedIn();
-      allow create: if isLoggedIn();
-      // Only owner or admin can update/delete
-      allow update: if isLoggedIn() && (
-        resource.data.userId == request.auth.uid || isAdmin()
+
+      // Only onboarded users can create; item must be pending approval,
+      // must carry the creator's uid, and cannot start as 'active'
+      allow create: if isOnboarded()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == 'pending';
+
+      // Owner can edit their own post content but cannot change status or userId
+      // Admin can change anything (approve, reject, resolve)
+      allow update: if isAdmin() || (
+        isLoggedIn()
+        && resource.data.userId == request.auth.uid
+        && !request.resource.data.diff(resource.data).affectedKeys()
+            .hasAny(['status', 'userId', 'approved'])
       );
+
       allow delete: if isAdmin();
 
-      // Messages inside each item (anonymous chat)
+      // Anonymous chat messages per item
       match /messages/{msgId} {
         allow read: if isLoggedIn();
-        allow create: if isLoggedIn();
+        allow create: if isLoggedIn()
+          && request.resource.data.userId == request.auth.uid;
         allow update, delete: if isAdmin();
       }
     }
 
-    // ── Hostels (admin only can write) ─────────────────────────────
+    // ── Hostels (admin-managed list) ───────────────────────────────
     match /hostels/{hostelId} {
       allow read: if isLoggedIn();
       allow write: if isAdmin();
     }
 
-    // ── Group Chats ────────────────────────────────────────────────
+    // ── Group Chat Messages ────────────────────────────────────────
     match /groupChats/{chatId}/messages/{msgId} {
       allow read: if isLoggedIn();
-      // Only write if gender matches the chat
-      allow create: if isLoggedIn() &&
-        ((chatId == 'boys_general' && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.gender == 'male') ||
-         (chatId == 'girls_general' && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.gender == 'female') ||
-         isAdmin());
+      // Only the matching gender can post in boys/girls chat
+      allow create: if isLoggedIn() && (
+        (chatId == 'boys_general'  &&
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.gender == 'male') ||
+        (chatId == 'girls_general' &&
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.gender == 'female') ||
+        isAdmin()
+      );
       allow update, delete: if isAdmin();
     }
 
@@ -66,9 +101,9 @@ service cloud.firestore {
       allow write: if isOwner(userId) || isAdmin();
     }
 
-    // ── Notifications (private to each user) ──────────────────────
+    // ── Notifications (private per user) ──────────────────────────
     match /notifications/{userId}/items/{notifId} {
-      allow read: if isOwner(userId);
+      allow read:   if isOwner(userId);
       allow create: if isLoggedIn();
       allow update: if isOwner(userId);
       allow delete: if isOwner(userId) || isAdmin();
