@@ -44,7 +44,7 @@ export default function PlanSelectPage() {
   const [upgrading, setUpgrading] = useState(false);
 
   const flutterwaveConfig = {
-    public_key: import.meta.env.VITE_FLUTTERWAVE_PUBLIC_KEY as string,
+    public_key: import.meta.env.VITE_FLUTTERWAVE_CLIENT_ID as string,
     tx_ref: `foundit-pro-${user?.uid}-${Date.now()}`,
     amount: PRO_AMOUNT,
     currency: 'NGN',

@@ -56,7 +56,7 @@ A lost & found app for Benson Idahosa University students. Built with React + Fi
 | `VITE_FIREBASE_STORAGE_BUCKET` | foundit-71117.firebasestorage.app |
 | `VITE_FIREBASE_MESSAGING_SENDER_ID` | 756814160883 |
 | `VITE_FIREBASE_APP_ID` | 1:756814160883:web:3553e81766c17458ad2886 |
-| `VITE_FLUTTERWAVE_PUBLIC_KEY` | your live public key from Flutterwave dashboard |
+| `VITE_FLUTTERWAVE_CLIENT_ID` | your V4 Live Client ID from Flutterwave → Settings → API keys |
 
 3. After first deploy, copy your production domain (e.g. `foundit.vercel.app`) and add it to:
    - Firebase Console → Authentication → Settings → Authorized domains
@@ -68,7 +68,7 @@ A lost & found app for Benson Idahosa University students. Built with React + Fi
 - Framework: Vite
 
 ## Flutterwave Payment
-- Live public key stored in `VITE_FLUTTERWAVE_PUBLIC_KEY`
+- V4 Live Client ID stored in `VITE_FLUTTERWAVE_CLIENT_ID`
 - Pro plan price: ₦3,000/month
 - On successful payment, user's Firestore doc is updated: `plan: 'pro'`, `proTxRef`, `proFlwRef`, `proSince`
 - Secret key is NOT used in the frontend — only needed if you add server-side payment verification later
