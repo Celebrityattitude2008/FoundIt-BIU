@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -19,33 +19,72 @@ const PRO_HIGHLIGHTS = [
   { icon: <Trophy size={15} />, text: 'Pro Guardian badge + leaderboard' },
 ];
 
-const SESSION_KEY = 'foundit_pro_modal_shown';
+const COOLDOWN_SECS = 6;
+const RESHOW_INTERVAL = 10_000; // 10 seconds
 
 export default function ProUpgradeModal() {
   const { profile } = useAuth();
   const { theme } = useTheme();
   const nav = useNavigate();
   const [visible, setVisible] = useState(false);
+  const [cooldown, setCooldown] = useState(0); // seconds remaining on cancel btn
+  const cooldownRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const reshowRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // Show modal every 10 seconds for free users
   useEffect(() => {
-    // Only show for free users, once per session, after 6 seconds
     if (profile?.plan !== 'free') return;
-    if (sessionStorage.getItem(SESSION_KEY)) return;
 
-    const timer = setTimeout(() => {
+    const show = () => {
       setVisible(true);
-      sessionStorage.setItem(SESSION_KEY, '1');
-    }, 6000);
+      // Start cancel button cooldown
+      setCooldown(COOLDOWN_SECS);
+      if (cooldownRef.current) clearInterval(cooldownRef.current);
+      cooldownRef.current = setInterval(() => {
+        setCooldown(prev => {
+          if (prev <= 1) {
+            clearInterval(cooldownRef.current!);
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+    };
 
-    return () => clearTimeout(timer);
+    // First show after 6s, then every 10s after dismiss
+    const firstTimer = setTimeout(show, 6000);
+
+    return () => {
+      clearTimeout(firstTimer);
+      if (reshowRef.current) clearTimeout(reshowRef.current);
+      if (cooldownRef.current) clearInterval(cooldownRef.current);
+    };
   }, [profile?.plan]);
+
+  const handleDismiss = () => {
+    if (cooldown > 0) return; // blocked during cooldown
+    setVisible(false);
+    // Schedule next appearance
+    if (reshowRef.current) clearTimeout(reshowRef.current);
+    reshowRef.current = setTimeout(() => {
+      setVisible(true);
+      setCooldown(COOLDOWN_SECS);
+      if (cooldownRef.current) clearInterval(cooldownRef.current);
+      cooldownRef.current = setInterval(() => {
+        setCooldown(prev => {
+          if (prev <= 1) { clearInterval(cooldownRef.current!); return 0; }
+          return prev - 1;
+        });
+      }, 1000);
+    }, RESHOW_INTERVAL);
+  };
 
   if (!visible) return null;
 
   return (
     <div style={{
       position: 'fixed', inset: 0, zIndex: 1000,
-      background: 'rgba(0,0,0,0.7)',
+      background: 'rgba(0,0,0,0.72)',
       backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)',
       display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
       padding: '0 0 24px',
@@ -62,17 +101,23 @@ export default function ProUpgradeModal() {
         position: 'relative',
       }}>
 
-        {/* Close */}
+        {/* Close — locked during cooldown */}
         <button
-          onClick={() => setVisible(false)}
+          onClick={handleDismiss}
+          disabled={cooldown > 0}
+          title={cooldown > 0 ? `Wait ${cooldown}s…` : 'Dismiss'}
           style={{
             position: 'absolute', top: 14, right: 14,
-            width: 30, height: 30, borderRadius: 10,
-            background: theme.card, border: `1px solid ${theme.cardBorder}`,
-            color: theme.subtext, cursor: 'pointer',
+            width: 34, height: 34, borderRadius: 10,
+            background: cooldown > 0 ? `${PINK}18` : theme.card,
+            border: `1px solid ${cooldown > 0 ? PINK + '44' : theme.cardBorder}`,
+            color: cooldown > 0 ? PINK : theme.subtext,
+            cursor: cooldown > 0 ? 'not-allowed' : 'pointer',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
+            fontSize: 11, fontWeight: 800, fontFamily: FONT,
+            transition: 'all 0.2s',
           }}>
-          <X size={15} />
+          {cooldown > 0 ? cooldown : <X size={15} />}
         </button>
 
         {/* Badge */}
@@ -95,7 +140,7 @@ export default function ProUpgradeModal() {
           Find your stuff <span style={{ color: PINK }}>faster</span> with Pro
         </h3>
         <p style={{ color: theme.subtext, fontSize: 13, margin: '0 0 18px', lineHeight: 1.5 }}>
-          Upgrade for just <strong style={{ color: PINK }}>₦3,000/month</strong> and get every power feature unlocked.
+          Upgrade for just <strong style={{ color: PINK }}>₦3,000/month</strong> and unlock every power feature.
         </p>
 
         {/* Feature grid */}
@@ -112,7 +157,7 @@ export default function ProUpgradeModal() {
           ))}
         </div>
 
-        {/* CTA */}
+        {/* Upgrade CTA */}
         <button
           onClick={() => { setVisible(false); nav('/plan'); }}
           style={{
@@ -127,20 +172,25 @@ export default function ProUpgradeModal() {
           <Zap size={16} /> Upgrade to Pro — ₦3,000/mo
         </button>
 
+        {/* Dismiss — locked with countdown */}
         <button
-          onClick={() => setVisible(false)}
+          onClick={handleDismiss}
+          disabled={cooldown > 0}
           style={{
             width: '100%', padding: '11px', borderRadius: 14,
-            background: 'none', border: `1px solid ${theme.cardBorder}`,
-            color: theme.dimtext, fontSize: 13, fontWeight: 600,
-            cursor: 'pointer', fontFamily: FONT,
+            background: 'none',
+            border: `1px solid ${cooldown > 0 ? PINK + '33' : theme.cardBorder}`,
+            color: cooldown > 0 ? PINK : theme.dimtext,
+            fontSize: 13, fontWeight: 600,
+            cursor: cooldown > 0 ? 'not-allowed' : 'pointer',
+            fontFamily: FONT, transition: 'all 0.2s',
           }}>
-          Maybe later
+          {cooldown > 0 ? `Maybe later (${cooldown}s)` : 'Maybe later'}
         </button>
       </div>
 
       <style>{`
-        @keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
+        @keyframes fadeIn  { from { opacity: 0 } to { opacity: 1 } }
         @keyframes slideUp { from { transform: translateY(80px); opacity: 0 } to { transform: translateY(0); opacity: 1 } }
       `}</style>
     </div>

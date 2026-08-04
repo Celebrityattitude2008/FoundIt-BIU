@@ -10,7 +10,6 @@ const LandingPage       = lazy(() => import('./pages/LandingPage'));
 const AuthPage          = lazy(() => import('./pages/AuthPage'));
 const TermsPage         = lazy(() => import('./pages/TermsPage'));
 const OnboardingPage    = lazy(() => import('./pages/OnboardingPage'));
-const PlanSelectPage    = lazy(() => import('./pages/PlanSelectPage'));
 const HomePage          = lazy(() => import('./pages/HomePage'));
 const FeedPage          = lazy(() => import('./pages/FeedPage'));
 const ReportPage        = lazy(() => import('./pages/ReportPage'));
@@ -50,7 +49,6 @@ function OnboardingGuard({ children }: { children: React.ReactNode }) {
   if (loading) return <LoadingScreen />;
   if (!user) return <Navigate to="/auth" replace />;
   if (!profile?.onboarded) return <Navigate to="/onboarding" replace />;
-  if (!profile?.planSelected) return <Navigate to="/plan" replace />;
   return <>{children}</>;
 }
 
@@ -59,7 +57,6 @@ function HomeRoute() {
   if (loading) return <LoadingScreen />;
   if (!user) return <LandingPage />;
   if (!profile?.onboarded) return <Navigate to="/onboarding" replace />;
-  if (!profile?.planSelected) return <Navigate to="/plan" replace />;
   return <HomePage />;
 }
 
@@ -74,7 +71,6 @@ export default function App() {
             <Route path="/auth"          element={<AuthPage />} />
             <Route path="/terms"         element={<TermsPage />} />
             <Route path="/onboarding"    element={<PrivateRoute><OnboardingPage /></PrivateRoute>} />
-            <Route path="/plan"          element={<PrivateRoute><PlanSelectPage /></PrivateRoute>} />
             <Route path="/feed"          element={<OnboardingGuard><FeedPage /></OnboardingGuard>} />
             <Route path="/report"        element={<OnboardingGuard><ReportPage /></OnboardingGuard>} />
             <Route path="/chat/:chatId"  element={<OnboardingGuard><ChatPage /></OnboardingGuard>} />

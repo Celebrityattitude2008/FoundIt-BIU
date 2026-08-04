@@ -80,10 +80,7 @@ export default function OnboardingPage() {
 
   /* ── Redirect if already onboarded ── */
   useEffect(() => {
-    if (profile?.onboarded) {
-      if (profile?.planSelected) nav('/');
-      else nav('/plan');
-    }
+    if (profile?.onboarded) nav('/');
   }, [profile, nav]);
 
   /* ── Load saved draft from localStorage ── */
@@ -159,7 +156,7 @@ export default function OnboardingPage() {
         setPaymentWall(true);
       } else {
         localStorage.removeItem(STORAGE_KEY(user.uid!));
-        nav('/plan');
+        nav('/');
       }
     } catch (e) { console.error(e); }
     finally { setSaving(false); }
@@ -181,7 +178,7 @@ export default function OnboardingPage() {
             });
             await refreshProfile();
             localStorage.removeItem(STORAGE_KEY(user!.uid));
-            nav('/plan');
+            nav('/');
           } finally {
             setPaymentProcessing(false);
           }
