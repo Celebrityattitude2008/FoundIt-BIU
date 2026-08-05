@@ -156,7 +156,7 @@ export default function AuthPage() {
               <button key={m} onClick={() => { setMode(m); setError(''); }} style={{
                 flex: 1, padding: '9px', borderRadius: 10, border: 'none', cursor: 'pointer',
                 fontFamily: FONT, fontSize: 13, fontWeight: 700,
-                background: mode === m ? (isDark ? 'rgba(255,255,255,0.1)' : 'white') : 'transparent',
+                background: mode === m ? 'rgba(255,255,255,0.1)' : 'transparent',
                 color: mode === m ? theme.text : theme.dimtext,
                 boxShadow: mode === m ? '0 2px 8px rgba(0,0,0,0.15)' : 'none',
                 transition: 'all 0.2s',
@@ -210,8 +210,8 @@ export default function AuthPage() {
 
           <button onClick={handleGoogle} style={{
             width: '100%', padding: '13px 20px',
-            background: isDark ? 'rgba(255,255,255,0.07)' : 'white',
-            border: `1.5px solid ${isDark ? 'rgba(255,255,255,0.13)' : 'rgba(0,0,0,0.1)'}`,
+            background: 'rgba(255,255,255,0.07)',
+            border: '1.5px solid rgba(255,255,255,0.13)',
             borderRadius: 14, cursor: 'pointer',
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
             fontSize: 14, fontWeight: 700, color: theme.text, fontFamily: FONT,

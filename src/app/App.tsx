@@ -44,6 +44,15 @@ function PrivateRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+// Admin-only route — Google sign-in required, no onboarding needed
+function AdminRoute({ children }: { children: React.ReactNode }) {
+  const { user, isAdmin, loading } = useAuth();
+  if (loading) return <LoadingScreen />;
+  if (!user) return <Navigate to="/auth" replace />;
+  if (!isAdmin) return <Navigate to="/" replace />;
+  return <>{children}</>;
+}
+
 function OnboardingGuard({ children }: { children: React.ReactNode }) {
   const { user, profile, loading } = useAuth();
   if (loading) return <LoadingScreen />;
@@ -76,7 +85,7 @@ export default function App() {
             <Route path="/chat/:chatId"  element={<OnboardingGuard><ChatPage /></OnboardingGuard>} />
             <Route path="/group-chat/:type" element={<OnboardingGuard><GroupChatPage /></OnboardingGuard>} />
             <Route path="/profile"       element={<OnboardingGuard><ProfilePage /></OnboardingGuard>} />
-            <Route path="/admin"         element={<OnboardingGuard><AdminPage /></OnboardingGuard>} />
+            <Route path="/admin"         element={<AdminRoute><AdminPage /></AdminRoute>} />
             <Route path="/notifications" element={<OnboardingGuard><NotificationsPage /></OnboardingGuard>} />
             <Route path="*"              element={<Navigate to="/" replace />} />
           </Routes>
