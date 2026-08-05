@@ -53,7 +53,7 @@ export function openFlutterwaveCheckout(
 ): void {
   ensureScript().then(() => {
     window.FlutterwaveCheckout({
-      client_id: import.meta.env.VITE_FLUTTERWAVE_CLIENT_ID as string,
+      public_key: import.meta.env.VITE_FLUTTERWAVE_PUBLIC_KEY as string,
       tx_ref: config.tx_ref,
       amount: config.amount,
       currency: config.currency ?? 'NGN',
