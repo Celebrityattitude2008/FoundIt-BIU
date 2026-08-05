@@ -29,14 +29,26 @@ declare global {
 let scriptPromise: Promise<void> | null = null;
 
 function ensureScript(): Promise<void> {
+  // Already resolved — global function is available
+  if (typeof window.FlutterwaveCheckout === 'function') return Promise.resolve();
+  // Already loading — return the same promise
   if (scriptPromise) return scriptPromise;
+
   scriptPromise = new Promise<void>((resolve, reject) => {
-    if (typeof window.FlutterwaveCheckout === 'function') { resolve(); return; }
-    const existing = document.getElementById('flw-v4-script');
-    if (existing) { existing.addEventListener('load', () => resolve()); return; }
+    const existing = document.getElementById('flw-v4-script') as HTMLScriptElement | null;
+    if (existing) {
+      // Script tag exists but may already be loaded; check readyState
+      if ((existing as any).readyState === 'complete' || typeof window.FlutterwaveCheckout === 'function') {
+        resolve(); return;
+      }
+      existing.addEventListener('load', () => resolve());
+      existing.addEventListener('error', () => reject(new Error('Flutterwave script failed to load')));
+      return;
+    }
     const s = document.createElement('script');
     s.id = 'flw-v4-script';
     s.src = 'https://checkout.flutterwave.com/v3.js';
+    s.async = true;
     s.onload = () => resolve();
     s.onerror = () => reject(new Error('Flutterwave script failed to load'));
     document.head.appendChild(s);
