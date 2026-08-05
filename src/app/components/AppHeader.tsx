@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { PINK, FONT } from './shared';
-import { Moon, Sun, ArrowLeft, Search, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Search, ShieldCheck } from 'lucide-react';
 import NotificationBell from './NotificationBell';
 
 interface Props {
@@ -12,7 +12,7 @@ interface Props {
 }
 
 export default function AppHeader({ title, back, right }: Props) {
-  const { theme, isDark, toggleTheme } = useTheme();
+  const { theme } = useTheme();
   const { isAdmin } = useAuth();
   const nav = useNavigate();
 
@@ -67,14 +67,6 @@ export default function AppHeader({ title, back, right }: Props) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         {right}
         {!back && <NotificationBell />}
-        <button onClick={toggleTheme} style={{
-          background: theme.card, border: `1px solid ${theme.cardBorder}`,
-          borderRadius: 12, padding: '7px 10px', cursor: 'pointer',
-          display: 'flex', alignItems: 'center', color: theme.text,
-          transition: 'all 0.2s',
-        }}>
-          {isDark ? <Sun size={16} /> : <Moon size={16} />}
-        </button>
       </div>
     </header>
   );

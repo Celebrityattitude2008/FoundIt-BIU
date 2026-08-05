@@ -10,13 +10,13 @@ import { auth, db } from '@/lib/firebase';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { PINK, CYAN, FONT, glassCard } from '../components/shared';
-import { Search, Mail, Lock, Eye, EyeOff, User, Moon, Sun, AlertCircle } from 'lucide-react';
+import { Search, Mail, Lock, Eye, EyeOff, User, AlertCircle } from 'lucide-react';
 
 type Mode = 'signin' | 'signup';
 
 export default function AuthPage() {
   const { user, profile, signInWithGoogle, loading } = useAuth();
-  const { theme, isDark, toggleTheme } = useTheme();
+  const { theme } = useTheme();
   const nav = useNavigate();
   const [mode, setMode] = useState<Mode>('signin');
   const [name, setName] = useState('');
@@ -129,21 +129,8 @@ export default function AuthPage() {
       display: 'flex', flexDirection: 'column', alignItems: 'center',
       justifyContent: 'center', padding: '24px 20px', position: 'relative', overflow: 'hidden',
     }}>
-      <button onClick={toggleTheme} style={{
-        position: 'absolute', top: 20, right: 20,
-        background: theme.card, border: `1px solid ${theme.cardBorder}`,
-        borderRadius: 12, padding: '8px 10px', cursor: 'pointer',
-        display: 'flex', alignItems: 'center', color: theme.text,
-      }}>
-        {isDark ? <Sun size={18} /> : <Moon size={18} />}
-      </button>
-
-      {isDark && (
-        <>
-          <div style={{ position: 'absolute', top: -100, left: -100, width: 400, height: 400, borderRadius: '50%', background: 'radial-gradient(circle, rgba(255,77,109,0.15) 0%, transparent 70%)', pointerEvents: 'none' }} />
-          <div style={{ position: 'absolute', bottom: -80, right: -80, width: 350, height: 350, borderRadius: '50%', background: 'radial-gradient(circle, rgba(0,245,255,0.1) 0%, transparent 70%)', pointerEvents: 'none' }} />
-        </>
-      )}
+      <div style={{ position: 'absolute', top: -100, left: -100, width: 400, height: 400, borderRadius: '50%', background: 'radial-gradient(circle, rgba(255,77,109,0.15) 0%, transparent 70%)', pointerEvents: 'none' }} />
+      <div style={{ position: 'absolute', bottom: -80, right: -80, width: 350, height: 350, borderRadius: '50%', background: 'radial-gradient(circle, rgba(0,245,255,0.1) 0%, transparent 70%)', pointerEvents: 'none' }} />
 
       <div style={{ maxWidth: 400, width: '100%' }}>
         <div style={{ textAlign: 'center', marginBottom: 28 }}>

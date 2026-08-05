@@ -9,7 +9,7 @@ import AppHeader from '../components/AppHeader';
 import BottomNav from '../components/BottomNav';
 import {
   Trophy, Star, BadgeCheck, Sprout, LogOut, ChevronRight,
-  Moon, Sun, MessageCircle, ShieldCheck, ClipboardList, CheckCircle,
+  MessageCircle, ShieldCheck, ClipboardList, CheckCircle,
   Home, Building2, GraduationCap, X, Save,
 } from 'lucide-react';
 
@@ -17,7 +17,7 @@ const LEVELS = ['100 Level', '200 Level', '300 Level', '400 Level'];
 
 export default function ProfilePage() {
   const { user, profile, logout, isAdmin, refreshProfile } = useAuth();
-  const { theme, isDark, toggleTheme } = useTheme();
+  const { theme } = useTheme();
   const nav = useNavigate();
   const [stats, setStats] = useState({ posted: 0, resolved: 0 });
   const [editingLevel, setEditingLevel] = useState(false);
@@ -69,7 +69,6 @@ export default function ProfilePage() {
   const menuItems = [
     { icon: <ClipboardList size={18} />, label: 'My Reports', desc: `${stats.posted} total posts`, action: () => nav('/feed') },
     { icon: <CheckCircle size={18} />, label: 'Items Returned', desc: `${stats.resolved} resolved`, action: () => {} },
-    { icon: isDark ? <Sun size={18} /> : <Moon size={18} />, label: isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode', desc: 'Toggle theme', action: toggleTheme },
     { icon: <MessageCircle size={18} />, label: 'Group Chat', desc: 'Your hostel group', action: () => nav(chatPath) },
     ...(isAdmin ? [{ icon: <ShieldCheck size={18} />, label: 'Admin Panel', desc: 'Manage the app', action: () => nav('/admin') }] : []),
   ];

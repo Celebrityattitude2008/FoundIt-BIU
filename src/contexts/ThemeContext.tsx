@@ -1,5 +1,5 @@
-import { createContext, useContext, useEffect, useState } from 'react';
-import { darkTheme, lightTheme, type ThemeColors } from '@/app/components/shared';
+import { createContext, useContext } from 'react';
+import { darkTheme, type ThemeColors } from '@/app/components/shared';
 
 interface ThemeContextType {
   isDark: boolean;
@@ -13,27 +13,9 @@ const ThemeContext = createContext<ThemeContextType>({
   toggleTheme: () => {},
 });
 
-function getAutoTheme(): boolean {
-  const hour = new Date().getHours();
-  return hour < 6 || hour >= 18;
-}
-
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [isDark, setIsDark] = useState<boolean>(() => {
-    const saved = localStorage.getItem('foundit-theme');
-    if (saved !== null) return saved === 'dark';
-    return getAutoTheme();
-  });
-
-  useEffect(() => {
-    localStorage.setItem('foundit-theme', isDark ? 'dark' : 'light');
-  }, [isDark]);
-
-  const toggleTheme = () => setIsDark(p => !p);
-  const theme = isDark ? darkTheme : lightTheme;
-
   return (
-    <ThemeContext.Provider value={{ isDark, theme, toggleTheme }}>
+    <ThemeContext.Provider value={{ isDark: true, theme: darkTheme, toggleTheme: () => {} }}>
       {children}
     </ThemeContext.Provider>
   );

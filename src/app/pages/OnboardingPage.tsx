@@ -77,10 +77,10 @@ export default function OnboardingPage() {
     room: '',
   });
 
-  /* ── Redirect if already onboarded ── */
+  /* ── Redirect if already onboarded (skip if payment wall is up) ── */
   useEffect(() => {
-    if (profile?.onboarded) nav('/');
-  }, [profile, nav]);
+    if (profile?.onboarded && !paymentWall) nav('/');
+  }, [profile, nav, paymentWall]);
 
   /* ── Load saved draft from localStorage ── */
   useEffect(() => {
@@ -112,6 +112,7 @@ export default function OnboardingPage() {
     if (!user) return;
     setSaving(true);
     try {
+      const is100L = form.level === '100 Level';
       await updateDoc(doc(db, 'users', user.uid), {
         name: form.name.trim(),
         matric: form.matric.trim(),
@@ -120,7 +121,8 @@ export default function OnboardingPage() {
         hostel: form.hostel,
         room: form.room.trim(),
         level: form.level,
-        onboarded: true,
+        // 100L users are not marked onboarded yet — payment wall blocks them first
+        ...(is100L ? {} : { onboarded: true }),
         updatedAt: serverTimestamp(),
       });
       const chatId = form.gender === 'male' ? 'boys_general' : 'girls_general';
@@ -129,10 +131,11 @@ export default function OnboardingPage() {
         name: form.name.trim(),
         joinedAt: serverTimestamp(),
       });
-      await refreshProfile();
-      if (form.level === '100 Level') {
+      if (is100L) {
+        // Don't refreshProfile — that would trigger the redirect; show payment wall directly
         setPaymentWall(true);
       } else {
+        await refreshProfile();
         localStorage.removeItem(STORAGE_KEY(user.uid!));
         nav('/');
       }
@@ -155,6 +158,7 @@ export default function OnboardingPage() {
             setPaymentProcessing(true);
             try {
               await updateDoc(doc(db, 'users', user!.uid), {
+                onboarded: true,
                 activationPaid: true,
                 activationTxRef: response.tx_ref,
                 activationFlwRef: response.flw_ref,

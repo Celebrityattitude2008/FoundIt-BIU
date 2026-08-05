@@ -40,25 +40,11 @@ export const darkTheme: ThemeColors = {
   isDark: true,
 };
 
-export const lightTheme: ThemeColors = {
-  bg: 'linear-gradient(135deg, #fff5f8 0%, #f8f0ff 18%, #eef4ff 36%, #eefff8 54%, #fff8ee 72%, #fff0f7 90%, #f4eeff 100%)',
-  text: 'rgba(10,8,24,0.9)',
-  subtext: 'rgba(10,8,24,0.55)',
-  dimtext: 'rgba(10,8,24,0.35)',
-  card: 'rgba(255,255,255,0.68)',
-  cardBorder: 'rgba(0,0,0,0.08)',
-  inputBg: 'rgba(0,0,0,0.03)',
-  inputBorder: 'rgba(0,0,0,0.08)',
-  navBg: 'rgba(255,255,255,0.92)',
-  navBorder: 'rgba(0,0,0,0.07)',
-  headerBg: 'rgba(255,255,255,0.75)',
-  headerBorder: 'rgba(0,0,0,0.06)',
-  divider: 'rgba(0,0,0,0.05)',
-  isDark: false,
-};
+/** App is dark-mode only. Kept for legacy call-sites. */
+export const lightTheme: ThemeColors = darkTheme;
 
-export function getTheme(isDark: boolean): ThemeColors {
-  return isDark ? darkTheme : lightTheme;
+export function getTheme(_isDark: boolean): ThemeColors {
+  return darkTheme;
 }
 
 export function glassCard(c: ThemeColors, extra?: CSSProperties): CSSProperties {

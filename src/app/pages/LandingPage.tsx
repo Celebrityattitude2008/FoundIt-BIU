@@ -4,7 +4,7 @@ import { PINK, CYAN, GREEN, YELLOW, FONT, glassCard } from '../components/shared
 import { useEffect, useRef } from 'react';
 import {
   Search, Frown, Target, MessageCircle, Bell, ShieldCheck,
-  Users, CheckCircle, ArrowRight, Moon, Sun,
+  Users, CheckCircle, ArrowRight,
   CreditCard, Key, Zap, Smartphone, Star, Trophy
 } from 'lucide-react';
 
@@ -223,7 +223,7 @@ function Hero3D({ isDark, theme }: { isDark: boolean; theme: any }) {
 }
 
 export default function LandingPage() {
-  const { theme, isDark, toggleTheme } = useTheme();
+  const { theme, isDark } = useTheme();
   const nav = useNavigate();
 
   const Section = ({ children, style = {} }: { children: React.ReactNode; style?: any }) => (
@@ -255,13 +255,6 @@ export default function LandingPage() {
           </span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <button onClick={toggleTheme} style={{
-            background: theme.card, border: `1px solid ${theme.cardBorder}`,
-            borderRadius: 10, padding: '7px 9px', cursor: 'pointer',
-            display: 'flex', color: theme.text,
-          }}>
-            {isDark ? <Sun size={16} /> : <Moon size={16} />}
-          </button>
           <button onClick={() => nav('/auth')} style={{
             padding: '8px 18px', borderRadius: 12,
             background: `linear-gradient(135deg, ${PINK}, #e0304a)`,
